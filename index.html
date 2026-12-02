@@ -278,6 +278,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <button id="mHist"><span data-ic="history"></span>Workout history</button>
   <button id="mLib"><span data-ic="book"></span>Exercise library<em>Soon</em></button>
   <button id="mSet"><span data-ic="sliders"></span>Settings<em>Soon</em></button>
+  <button id="mDemo"><span data-ic="book"></span><span id="mDemoT">Load sample data</span></button>
   <button id="mReset"><span data-ic="reset"></span><span id="mResetT">Reset today’s log</span></button></nav></div>
 <div class="toast" id="toast" hidden><span id="tMsg"></span><button id="tBtn" hidden>Undo</button></div>
 
@@ -372,7 +373,7 @@ $('#list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList
 
 /* ---------- exercise page ---------- */
 function openEx(id){cur=id;$('#exName').textContent=findEx(id).name;
- inp={w:10,r:8,rest:90,t:'Working',...(S.last[id]||{})};
+ const ls=lastSession(id);inp={w:ls?ls.b.w:10,r:ls?ls.b.r:8,rest:90,t:'Working',...(S.last[id]||{})};
  renderInputs();renderMedia();renderRecs();renderDone();
  show('exPage');renderLastX();fitAll();tick();}
 function fit(el){el.style.fontSize='';let f=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth&&f>13){f-=1;el.style.fontSize=f+'px'}}
@@ -387,6 +388,8 @@ function renderMedia(){const m=media(cur);
  $('#vidLbl').textContent=t?'Watch how':'Add video';}
 function best(id){let b=null;for(const[day,L]of Object.entries(S.log)){const x=L[id];if(!x)continue;
   for(const r of x.recs)if(r.k==='set'&&r.w>0&&(!b||r.w>b.w||(r.w===b.w&&r.r>b.r)))b={w:r.w,r:r.r,day}}return b}
+function bestBefore(id,k){let b=null;for(const[day,L]of Object.entries(S.log)){if(day>=k)continue;const x=L[id];if(!x)continue;
+  for(const r of x.recs)if(r.k==='set'&&(!b||r.w>b.w))b={w:r.w,r:r.r,day}}return b}
 function renderPR(){const b=best(cur),el=$('#pr');
  if(!b){el.innerHTML=`<div class="h">${ic('trophy')}Best</div><div class="none">No record yet. Your heaviest set will show here.</div>`;return}
  const[y,m,d]=b.day.split('-').map(Number),dt=new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
@@ -436,8 +439,9 @@ $$('[data-wheel]').forEach(b=>b.onclick=()=>{const k=b.dataset.wheel;
  if(k==='t')wheel('Rest time',[{items:range(0,59,pad),idx:Math.floor(inp.rest/60),sep:':'},{items:range(0,11,x=>pad(x*5)),idx:Math.round(inp.rest%60/5)%12}],([m,s])=>inp.rest=Math.max(5,m*60+s*5));});
 
 /* add set */
-$('#addSet').onclick=()=>{const prev=best(cur),rec={k:'set',w:inp.w,r:inp.r,t:inp.t,ts:Date.now()};
- if(prev&&inp.w>prev.w)rec.pr=true;
+$('#addSet').onclick=()=>{const prev=bestBefore(cur,dkey()),rec={k:'set',w:inp.w,r:inp.r,t:inp.t,ts:Date.now()};
+ const todayMax=Math.max(-1,...((peek(cur)||{recs:[]}).recs.filter(r=>r.k==='set').map(r=>r.w)));
+ if(prev&&inp.w>Math.max(prev.w,todayMax))rec.pr=true;
  xl(cur).recs.push(rec);S.last[cur]={...inp};save();renderRecs(true);
  if(rec.pr){toast('New PR! '+fw(inp.w)+' kg × '+inp.r);$('#toast').classList.add('pr')}};
 
@@ -578,8 +582,27 @@ function renderChart(){const host=$('#chart');const pts=Object.keys(S.log).sort(
    <text x="${L}" y="${H-6}" font-size="11" fill="#64748b">${fmtK(pts[0].k)}</text><text x="${W-R}" y="${H-6}" font-size="11" fill="#64748b" text-anchor="end">${fmtK(pts[last].k)}</text></svg>`};
  chartDraw=draw;if(!chartRO){chartRO=new ResizeObserver(()=>chartDraw&&chartDraw());chartRO.observe(host)}draw()}
 
+/* ---------- sample data (marked demo, removable) ---------- */
+const hasDemo=()=>Object.values(S.log).some(L=>Object.values(L).some(x=>x.demo));
+function loadDemo(){const today=dkey(),plan=['push','pull','legs',null],BASE={push:[40,25,16,20],pull:[5,40,35,10],legs:[50,45,80,40]};
+ const prevMax={};
+ for(let i=12;i>=1;i--){const k=addDays(today,-i),di=12-i,t=plan[di%4];if(!t)continue;const round=Math.floor(di/4);
+  const L=S.log[k]||(S.log[k]={});let ts=kdate(k).getTime()+19*3600e3;const dayMax={};
+  S.ex[t].forEach((e,j)=>{if(L[e.id])return;const base=(BASE[t][j]??20)+round*2.5,recs=[];
+   [[base*.5,10,'Warm-up'],[base,8,'Working'],[base,7,'Working'],[base+2.5,5,'Failure']].forEach(([w,r,tt],si)=>{
+    w=Math.round(w*2)/2;const rec={k:'set',w,r,t:tt,ts,demo:true};
+    const before=Math.max(prevMax[e.id]??-1,dayMax[e.id]??-1);if(prevMax[e.id]!==undefined&&w>before)rec.pr=true;
+    dayMax[e.id]=Math.max(dayMax[e.id]??-1,w);recs.push(rec);ts+=60e3;
+    if(si<3){ts+=90e3;recs.push({k:'rest',s:90,ts,demo:true});ts+=30e3}});
+   L[e.id]={recs,done:true,demo:true};ts+=4*60e3});
+  for(const id in dayMax)prevMax[id]=Math.max(prevMax[id]??-1,dayMax[id])}
+ S.autoFor=null;save()}
+function clearDemo(){for(const[k,L]of Object.entries(S.log)){for(const id in L)if(L[id].demo)delete L[id];if(!Object.keys(L).length)delete S.log[k]}S.autoFor=null;save()}
+$('#mDemo').onclick=()=>{const had=hasDemo();had?clearDemo():loadDemo();closeSheets();location.hash==='#history'?route():(location.hash='history');
+ toast(had?'Sample data removed':'Sample data loaded: last 12 days')};
+
 /* menu */
-$('#menu').onclick=()=>{$('#mResetT').textContent='Reset today’s log';$('#drawer').classList.add('open')};
+$('#menu').onclick=()=>{$('#mResetT').textContent='Reset today’s log';$('#mDemoT').textContent=hasDemo()?'Remove sample data':'Load sample data';$('#drawer').classList.add('open')};
 $('#mHist').onclick=()=>{closeSheets();location.hash='history'};
 ['#mLib','#mSet'].forEach(s=>$(s).onclick=()=>toast('Coming soon'));
 $('#mReset').onclick=e=>{const b=e.currentTarget;if(b.dataset.arm){delete S.log[dkey()];S.timer=null;save();delete b.dataset.arm;closeSheets();renderHome();toast('Today’s log cleared')}
