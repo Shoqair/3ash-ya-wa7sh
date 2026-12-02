@@ -58,13 +58,24 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .gif img{width:100%;height:100%;object-fit:contain}
 .gif .cap{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;align-items:center;gap:6px;font:600 13px var(--b);color:var(--mute)}
 .gif .cap svg.i{width:15px;height:15px}
-.vid{border:0;padding:0;background:#fff;border-radius:16px;overflow:hidden;box-shadow:var(--sh);display:flex;flex-direction:column;align-self:stretch;text-align:left}
-.thumb{position:relative;flex:1;min-height:100px;background:#111 center/cover no-repeat;display:grid;place-items:center}
+.side{display:flex;flex-direction:column;gap:10px;height:228px}
+.vid{flex:none;height:96px;border:0;padding:0;background:#fff;border-radius:16px;overflow:hidden;box-shadow:var(--sh);display:block}
+.thumb{position:relative;height:100%;background:#111 center/cover no-repeat;display:grid;place-items:center}
 .thumb.none{background:var(--soft)}
 .play{width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center;color:#fff;backdrop-filter:blur(2px)}
 .thumb.none .play{background:#fff;color:var(--ink);box-shadow:var(--sh)}
 .play svg.i{width:18px;height:18px;fill:currentColor;margin-left:2px}
-.vid span{padding:8px 10px;font:600 13px var(--b)}
+.vlbl{position:absolute;left:0;right:0;bottom:0;padding:14px 8px 5px;font:600 11px var(--b);color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.65));text-align:left}
+.thumb.none .vlbl{background:none;color:var(--mute);text-align:center}
+.thumb .play{width:36px;height:36px;margin-bottom:10px}
+.pr{flex:1;min-height:0;background:#fff;border-radius:16px;box-shadow:var(--sh);padding:10px 10px 9px;display:flex;flex-direction:column;justify-content:center;gap:3px;overflow:hidden}
+.pr .h{display:flex;align-items:center;gap:5px;font:600 12px var(--b);color:#a16f00}
+.pr .h svg.i{width:15px;height:15px}
+.pr .w{font:700 30px/1 var(--f);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pr .w small{font:600 13px var(--b);color:var(--mute);margin-left:2px}
+.pr .r{font:600 14px var(--b)}
+.pr .d{font:500 12px var(--b);color:var(--mute)}
+.pr .none{font:500 13px var(--b);color:var(--mute);line-height:1.35}
 .ctls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fff;border-radius:18px;margin:0 12px;padding:14px 0 12px;box-shadow:var(--sh)}
 .ctl{display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 6px}
 .ctl+.ctl{border-left:1px solid var(--line)}
@@ -163,7 +174,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <header class="top"><button class="ib" id="back" aria-label="Back"></button><h1 id="exName"></h1></header>
   <div class="hero">
     <button class="gif" id="gif" aria-label="Exercise image, tap to change"></button>
-    <button class="vid" id="watch" aria-label="Watch how"><div class="thumb none" id="thumb"><div class="play" data-ic="play"></div></div><span id="vidLbl">Watch how</span></button>
+    <div class="side"><button class="vid" id="watch" aria-label="Watch how"><div class="thumb none" id="thumb"><div class="play" data-ic="play"></div><span class="vlbl" id="vidLbl">Add video</span></div></button>
+    <div class="pr" id="pr"></div></div>
     <input type="file" id="file" accept="image/*" hidden>
   </div>
   <div class="ctls">
@@ -299,8 +311,14 @@ function renderMedia(){const m=media(cur);
  $('#gif').innerHTML=m?`<img src="${esc(m)}" alt="">`:FIG+`<span class="cap">${ic('image')}Tap to add a GIF</span>`;
  const t=thumbUrl(cur),th=$('#thumb');th.classList.toggle('none',!t);th.style.backgroundImage=t?`url("${t}")`:'';
  $('#vidLbl').textContent=t?'Watch how':'Add video';}
+function best(id){let b=null;for(const[day,L]of Object.entries(S.log)){const x=L[id];if(!x)continue;
+  for(const r of x.recs)if(r.k==='set'&&r.w>0&&(!b||r.w>b.w||(r.w===b.w&&r.r>b.r)))b={w:r.w,r:r.r,day}}return b}
+function renderPR(){const b=best(cur),el=$('#pr');
+ if(!b){el.innerHTML=`<div class="h">${ic('trophy')}Best</div><div class="none">No record yet. Your heaviest set will show here.</div>`;return}
+ const[y,m,d]=b.day.split('-').map(Number),dt=new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+ el.innerHTML=`<div class="h">${ic('trophy')}Best</div><div class="w">${fw(b.w)}<small>kg</small></div><div class="r">× ${b.r} ${b.r===1?'rep':'reps'}</div><div class="d">${dt}</div>`;fit(el.querySelector('.w'))}
 function renderDone(){const d=!!(peek(cur)&&peek(cur).done);const b=$('#doneBtn');b.classList.toggle('on',d);b.innerHTML=d?ic('check')+'Exercise done':'Finish exercise'}
-function renderRecs(flash){const L=peek(cur),recs=L?L.recs:[];let n=0;
+function renderRecs(flash){renderPR();const L=peek(cur),recs=L?L.recs:[];let n=0;
  $('#recs').innerHTML=recs.length?recs.map((r,i)=>{const body=r.k==='set'
   ?`<div class="rec set"><div class="sn">Set<span>${++n}</span></div><i class="vl"></i><div class="sv"><b>${fw(r.w)}</b><small>kg</small><span class="x">×</span><b>${r.r}</b><small>reps</small></div><span class="badge ${esc(r.t.toLowerCase())}">${esc(r.t)}</span></div>`
   :`<div class="rec rest">${ic('hourglass')}<span class="rt">Rested</span><span class="rtime">${ft(r.s)}<small>min</small></span></div>`;
