@@ -72,7 +72,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .ic{width:30px;height:30px;border-radius:50%;background:var(--accT);color:#a16f00;display:grid;place-items:center}
 .ic svg.i{width:17px;height:17px}
 .ctr{display:flex;align-items:center;gap:2px;width:100%;height:60px}
-.sb{flex:none;width:28px;height:28px;border:0;border-radius:50%;background:var(--soft);color:#334155;display:grid;place-items:center;padding:0;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.sb{flex:none;width:28px;height:28px;-webkit-touch-callout:none;border:0;border-radius:50%;background:var(--soft);color:#334155;display:grid;place-items:center;padding:0;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .sb:active{background:#dde2e8}.sb svg.i{width:16px;height:16px;stroke-width:2.6}
 .val{flex:1;min-width:0;border:0;background:none;border-radius:10px;padding:2px 0;display:flex;flex-direction:column;align-items:center;overflow:hidden}
 .val small{font:600 11px var(--b);color:var(--mute)}
@@ -315,13 +315,16 @@ function step(k,d,n){const tbl=STEPS[k];let size=tbl[0][1];for(const[c,z]of tbl)
  const key=k==='t'?'rest':k;let v=inp[key];
  if(size===tbl[0][1])v+=d*size;else v=d>0?Math.floor(v/size+1e-9)*size+size:Math.ceil(v/size-1e-9)*size-size;
  v=Math.min(LIM[k][1],Math.max(LIM[k][0],v));inp[key]=k==='w'?Math.round(v*100)/100:Math.round(v);renderInputs()}
-let hold=null,rep=null;const stopHold=()=>{clearTimeout(hold);clearInterval(rep)};
+/* press handling: one press at a time; every repeat checks the press is still the live one */
+let press=0,hold=null,rep=null;
+const stopHold=()=>{press++;clearTimeout(hold);clearInterval(rep);hold=rep=null};
 $$('.sb').forEach(b=>{const k=b.dataset.k,d=+b.dataset.d;b.innerHTML=ic(d>0?'up':'down');
- b.addEventListener('pointerdown',e=>{e.preventDefault();step(k,d,0);stopHold();let n=0;hold=setTimeout(()=>rep=setInterval(()=>step(k,d,++n),SPEED[k]),600)});
+ b.addEventListener('pointerdown',e=>{e.preventDefault();stopHold();const my=press;step(k,d,0);let n=0;
+  hold=setTimeout(()=>{if(my!==press)return;rep=setInterval(()=>{if(my!==press){clearInterval(rep);return}step(k,d,++n)},SPEED[k])},600)});
  ['pointerup','pointerleave','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,stopHold));
  b.addEventListener('contextmenu',e=>e.preventDefault());
  b.addEventListener('click',e=>{if(e.detail===0)step(k,d,0)});});
-['pointerup','pointercancel','blur','scroll'].forEach(t=>addEventListener(t,stopHold,true));
+['pointerup','pointercancel','touchend','touchcancel','blur','scroll'].forEach(t=>addEventListener(t,stopHold,true));
 document.addEventListener('visibilitychange',stopHold);
 $('#type').onchange=e=>{inp.t=e.target.value;renderInputs()};
 
