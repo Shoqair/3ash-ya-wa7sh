@@ -147,12 +147,6 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .opt{display:flex;align-items:center;gap:12px;width:100%;height:54px;border:0;border-radius:14px;background:var(--soft);padding:0 16px;font:600 16px var(--b);margin-bottom:8px;text-align:left}
 .opt.danger{color:#b42323}
 .vframe{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;margin-bottom:12px}
-/* Instagram support (trial) */
-.thumb.ig{background:linear-gradient(45deg,#f9a825,#e1306c 50%,#833ab4)}
-.thumb.ig .play{background:rgba(255,255,255,.22)}.thumb.ig .play svg.i{fill:none;margin:0;width:22px;height:22px}
-.vframe.ig{aspect-ratio:auto;height:min(560px,62vh);background:#fff;border:1px solid var(--line)}
-.igopen{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;border-radius:12px;margin-bottom:12px;color:#fff;font:700 15px var(--b);text-decoration:none;background:linear-gradient(45deg,#f9a825,#e1306c 50%,#833ab4)}
-.igopen svg.i{width:18px;height:18px}
 .vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #ytIn{width:100%;height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;background:#fff}
 #ytIn:focus{border-color:#111;outline:none}
@@ -297,7 +291,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
       <input type="file" id="efFile" accept="image/*" hidden></div>
     <div><label for="efName">Exercise name</label><input type="text" id="efName" maxlength="40" placeholder="e.g. Cable Fly" autocomplete="off"><div class="err" id="efErr" hidden></div></div>
     <div><label>Day</label><div class="typechips" id="efType"><button type="button" data-t="push">Push</button><button type="button" data-t="pull">Pull</button><button type="button" data-t="legs">Legs</button></div></div>
-    <div><label for="efYt">Video link: YouTube or Instagram (optional)</label><input type="url" id="efYt" placeholder="https://youtu.be/… or instagram.com/reel/…" autocomplete="off"></div>
+    <div><label for="efYt">YouTube link (optional)</label><input type="url" id="efYt" placeholder="https://youtu.be/…" autocomplete="off"></div>
     <div class="row" style="margin-top:4px"><button type="button" data-close>Cancel</button><button type="submit" class="pri">Save</button></div>
   </form></div></div>
 <div class="sheet" id="cardSheet"><div class="panel"><h4 id="csTitle"></h4>
@@ -310,8 +304,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div class="row"><button data-close>Cancel</button></div></div></div>
 <div class="sheet" id="video"><div class="panel"><h4>Watch how</h4>
   <div class="vframe" id="vFrame" hidden></div>
-  <a class="igopen" id="igOpen" target="_blank" rel="noopener" hidden></a>
-  <input id="ytIn" type="url" placeholder="Paste a YouTube or Instagram link">
+  <input id="ytIn" type="url" placeholder="Paste a YouTube link for this exercise">
   <p class="note">The link is saved for this exercise.</p>
   <div class="row"><button data-close>Close</button><button class="pri" id="ytSave">Save link</button></div></div></div>
 <div class="drawer" id="drawer"><nav><h4>Menu</h4>
@@ -378,10 +371,6 @@ const xl=id=>today()[id]||(today()[id]={recs:[],done:false});
 const peek=id=>(S.log[dkey()]||{})[id];
 const findEx=id=>Object.values(S.ex).flat().find(e=>e.id===id);
 const ytId=u=>{const m=String(u||'').match(/(?:youtu\.be\/|v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);return m?m[1]:null};
-/* Instagram support (trial): public posts and reels play inside the popup */
-const igInfo=u=>{const m=String(u||'').match(/^https:\/\/(?:www\.)?instagram\.com\/(p|reel|reels|tv)\/([\w-]+)/i);return m?{kind:m[1].toLowerCase()==='reels'?'reel':m[1].toLowerCase(),code:m[2]}:null};
-const okVideo=u=>(/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(u)&&!!ytId(u))||!!igInfo(u);
-P.insta='<rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><path d="M17.5 6.5h.01"/>';
 const thumbUrl=id=>{const v=ytId(S.yt[id]);return v?`https://i.ytimg.com/vi/${v}/hqdefault.jpg`:null};
 const fnum=n=>Number.isInteger(n)?String(n):String(+n.toFixed(2));
 const fw=w=>w.toFixed(2);
@@ -431,9 +420,8 @@ function renderInputs(){$('#vW b').textContent=fw(inp.w);$('#vR b').textContent=
  $('#type').value=inp.t;$('#tsel').className='tsel '+inp.t.toLowerCase();}
 function renderMedia(){const m=media(cur);
  $('#gif').innerHTML=m?`<img src="${esc(m)}" alt="">`:FIG+`<span class="cap">${ic('image')}Tap to add a GIF</span>`;
- const t=thumbUrl(cur),ig=igInfo(S.yt[cur]),th=$('#thumb');th.classList.toggle('none',!t&&!ig);th.classList.toggle('ig',!!ig);th.style.backgroundImage=t?`url("${t}")`:'';
- th.querySelector('.play').innerHTML=ic(ig?'insta':'play');
- $('#vidLbl').textContent=t||ig?'Watch how':'Add video';}
+ const t=thumbUrl(cur),th=$('#thumb');th.classList.toggle('none',!t);th.style.backgroundImage=t?`url("${t}")`:'';
+ $('#vidLbl').textContent=t?'Watch how':'Add video';}
 function best(id){let b=null;for(const[day,L]of Object.entries(S.log)){const x=L[id];if(!x)continue;
   for(const r of x.recs)if(r.k==='set'&&r.w>0&&(!b||r.w>b.w||(r.w===b.w&&r.r>b.r)))b={w:r.w,r:r.r,day}}return b}
 function bestBefore(id,k){let b=null;for(const[day,L]of Object.entries(S.log)){if(day>=k)continue;const x=L[id];if(!x)continue;
@@ -554,7 +542,7 @@ $('#efFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
 $('#efForm').onsubmit=e=>{e.preventDefault();const name=$('#efName').value.trim().replace(/\s+/g,' '),yt=$('#efYt').value.trim(),err=$('#efErr');
  if(!name){err.textContent='Please type a name';err.hidden=false;$('#efName').focus();return}
  if(visible(ed.type).some(x=>x.id!==ed.id&&x.name.toLowerCase()===name.toLowerCase())){err.textContent='This day already has an exercise with this name';err.hidden=false;return}
- if(yt&&!okVideo(yt)){toast('Paste a YouTube or Instagram video link');return}
+ if(yt&&(!/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(yt)||!ytId(yt))){toast('Paste a valid YouTube video link');return}
  let id=ed.id;
  if(!id){id=ed.type+'-'+(name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'ex')+'-'+Date.now().toString(36).slice(-4);(S.ex[ed.type]=S.ex[ed.type]||[]).push({id,name})}
  else{const from=exType(id),e2=findEx(id);e2.name=name;
@@ -584,14 +572,12 @@ $('#mDel').onclick=()=>{try{localStorage.removeItem('wtm-'+cur)}catch(e){}closeS
 $('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  if(f.size>2.5e6){toast('Image is too big (max 2.5 MB)');return}
  const rd=new FileReader();rd.onload=()=>{try{localStorage.setItem('wtm-'+cur,rd.result);renderMedia();toast('Image saved')}catch(err){toast('Could not store this image')}};rd.readAsDataURL(f)};
-function openVideo(){const u=S.yt[cur]||'',ig=igInfo(u),id=ig?null:ytId(u),f=$('#vFrame'),o=$('#igOpen');$('#ytIn').value=u;f.hidden=!id&&!ig;f.classList.toggle('ig',!!ig);
- f.innerHTML=id?`<iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Exercise video"></iframe>`
-  :ig?`<iframe src="https://www.instagram.com/${ig.kind}/${encodeURIComponent(ig.code)}/embed/" allow="autoplay; encrypted-media" allowfullscreen title="Exercise video"></iframe>`:'';
- o.hidden=!ig;if(ig){o.href=`https://www.instagram.com/${ig.kind}/${encodeURIComponent(ig.code)}/`;o.innerHTML=ic('insta')+'Open in Instagram'}
+function openVideo(){const u=S.yt[cur]||'',id=ytId(u),f=$('#vFrame');$('#ytIn').value=u;f.hidden=!id;
+ f.innerHTML=id?`<iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Exercise video"></iframe>`:'';
  $('#video').classList.add('open')}
 $('#watch').onclick=openVideo;
 $('#ytSave').onclick=()=>{const v=$('#ytIn').value.trim();
- if(v&&!okVideo(v)){toast('Paste a YouTube or Instagram video link');return}
+ if(v&&(!/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(v)||!ytId(v))){toast('Paste a valid YouTube video link');return}
  if(v)S.yt[cur]=v;else delete S.yt[cur];save();openVideo();renderMedia();toast(v?'Video link saved':'Video link removed')};
 const closeSheets=()=>{$$('.sheet,.drawer').forEach(s=>s.classList.remove('open'));$('#vFrame').innerHTML=''};
 $$('.sheet,.drawer').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))closeSheets()}));
