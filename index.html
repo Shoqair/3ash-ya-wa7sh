@@ -128,6 +128,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .donebar{padding:18px 12px}
 #doneBtn{width:100%;height:52px;border-radius:14px;border:1.5px solid var(--grn);background:#fff;color:var(--grnD);font:700 19px var(--f);display:flex;align-items:center;justify-content:center;gap:8px}
 #doneBtn.on{background:var(--grn);color:#fff}
+#doneBtn.off{border-color:#c3c9d1;color:#94a3b8}
 @media(prefers-reduced-motion:reduce){.rw.new .rec{animation:none}.bar i,.rec,.card{transition:none}}
 /* sheets */
 .sheet{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
@@ -531,7 +532,7 @@ const DEF={push:mk('push',['Bench Press','Overhead Press','Incline DB Press','Tr
  legs:mk('legs',['Squat','Romanian Deadlift','Leg Press','Calf Raise'])};
 const KEY='workout-log-v1';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!S.ex)S={day:'pull',ex:DEF,log:{},yt:{},last:{},timer:null};
+if(!S||!S.ex)S={day:'push',ex:DEF,log:{},yt:{},last:{},timer:null};
 S.yt=S.yt||{};S.last=S.last||{};
 /* training days (tabs) and settings */
 const PALETTE=['#f97316','#3b82f6','#8b5cf6','#10b981','#ef4444','#0ea5e9','#eab308','#ec4899'];
@@ -599,7 +600,7 @@ function renderHome(){
 $('#seg').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;S.day=b.dataset.day;S.autoFor=dkey();S.restToday=null;save();renderHome()});
 $('#list').addEventListener('click',e=>{if(e.target.closest('#addEx')){openForm(null);return}
  const c=e.target.closest('.card');if(!c)return;if(pressFired){pressFired=false;return}
- if(e.target.closest('[data-chk]')){const L=xl(c.dataset.id);L.done=!L.done;save();renderHome();return}
+ if(e.target.closest('[data-chk]')){const id=c.dataset.id,L=xl(id);if(!L.done&&!hasSets(id)){toast('Add at least one set before marking it done');return}L.done=!L.done;save();renderHome();return}
  location.hash='ex-'+c.dataset.id});
 $('#list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('card'))location.hash='ex-'+e.target.dataset.id});
 
@@ -628,8 +629,8 @@ function renderPR(){const b=best(cur),el=$('#pr');
  if(!b){el.innerHTML=`<div class="h">${ic('trophy')}Best</div><div class="none">No record yet. Your heaviest set will show here.</div>`;return}
  const[y,m,d]=b.day.split('-').map(Number),dt=new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
  el.innerHTML=`<div class="h">${ic('trophy')}Best</div><div class="w">${fw(b.w)}<small>${U()}</small></div><div class="r">× ${b.r} ${b.r===1?'rep':'reps'}</div><div class="d">${dt}</div><div class="d">Est. 1RM ${fnum(Math.round(bestE1(cur)*10)/10)}${bwNow()?` · ${(bestE1(cur)/bwNow()).toFixed(2)}× BW`:''}</div>`;fit(el.querySelector('.w'))}
-function renderDone(){const d=!!(peek(cur)&&peek(cur).done);const b=$('#doneBtn');b.classList.toggle('on',d);b.innerHTML=d?ic('check')+'Exercise done':'Finish exercise'}
-function renderRecs(flash){renderPR();renderChart();const L=peek(cur),recs=L?L.recs:[];let n=0;
+function renderDone(){const d=!!(peek(cur)&&peek(cur).done);const b=$('#doneBtn');b.classList.toggle('on',d);b.classList.toggle('off',!d&&!hasSets(cur));b.innerHTML=d?ic('check')+'Exercise done':'Finish exercise'}
+function renderRecs(flash){renderPR();renderChart();if(cur){const L=peek(cur);if(L&&L.done&&!hasSets(cur)){L.done=false;save()}renderDone()}const L=peek(cur),recs=L?L.recs:[];let n=0;
  $('#recs').innerHTML=recs.length?recs.map((r,i)=>{const body=r.k==='set'
   ?`<div class="rec set"><div class="sn">Set<span>${++n}</span></div><i class="vl"></i><div class="sv"><b>${fw(r.w)}</b><small>${U()}</small><span class="x">×</span><b>${r.r}</b><small>reps</small>${effTag(r)}</div>${r.pr?`<span class="prm" title="New PR">${ic('trophy')}</span>`:''}<span class="badge ${esc(r.t.toLowerCase())}">${esc(r.t)}</span></div>`
   :`<div class="rec rest">${ic('hourglass')}<span class="rt">Rested</span><span class="rtime">${ft(r.s)}<small>min</small></span></div>`;
@@ -784,7 +785,8 @@ $('#csDel').onclick=()=>{const e=findEx(csId);closeSheets();if(!e)return;e.hidde
  toast(e.name+' deleted',()=>{e.hidden=false;save();renderHome()})};
 
 /* done, media, video */
-$('#doneBtn').onclick=()=>{const L=xl(cur);L.done=!L.done;save();renderDone();if(L.done)celebrate(cur)};
+const hasSets=id=>!!(peek(id)&&peek(id).recs.some(r=>r.k==='set'));
+$('#doneBtn').onclick=()=>{const L=xl(cur);if(!L.done&&!hasSets(cur)){toast('Add at least one set before finishing');return}L.done=!L.done;save();renderDone();if(L.done)celebrate(cur)};
 /* celebration when an exercise is finished, then back to Today's Workout */
 let celeT=null;
 function celebrate(id){const e=findEx(id),L=peek(id)||{recs:[]},sets=L.recs.filter(r=>r.k==='set'),vol=sets.reduce((v,r)=>v+r.w*r.r,0),prs=sets.filter(r=>r.pr).length;
@@ -901,6 +903,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function autoDay(){const k=dkey();if(S.autoFor===k)return;S.autoFor=k;S.restToday=null;
  const t=dayType(k);if(t&&dayOf(t)&&!dayOf(t).hidden){S.day=t;save();return}
  const prev=activeKeys().filter(x=>x<k).pop(),rot=rotation();
+ if(!prev||rot.indexOf(dayType(prev))<0)S.day=DAYS()[0].id;
  if(prev){let i=rot.indexOf(dayType(prev));
   if(i>=0){const gap=Math.round((kdate(k)-kdate(prev))/864e5);
    for(let n=1;n<=gap;n++){i=(i+1)%rot.length;if(rot[i]!=='rest')break}
