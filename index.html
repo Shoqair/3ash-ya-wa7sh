@@ -283,6 +283,21 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .rtog.on{color:#111}.rtog.on i{background:#111;border-color:#111}
 .rtog.on i::after{content:'';width:8px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
 .snote{font:500 12px var(--b);color:var(--mute);padding:0 0 12px}
+.cele{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(15,23,42,.55);overflow:hidden;animation:fin .2s}
+@keyframes fin{from{opacity:0}}
+.cele .cc{position:relative;z-index:2;background:#fff;border-radius:24px;padding:26px 24px 22px;width:min(320px,86vw);text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);animation:popc .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes popc{from{transform:scale(.6);opacity:0}}
+.cele .big{width:76px;height:76px;border-radius:50%;background:var(--grn);color:#fff;display:grid;place-items:center;margin:0 auto 12px}
+.cele .big svg.i{width:40px;height:40px;stroke-width:3}
+.cele h2{font:700 30px/1.1 var(--f);margin:0 0 4px}.cele p{margin:0;color:var(--mute);font:600 15px var(--b)}
+.cele .cst{display:flex;justify-content:center;gap:16px;margin:14px 0 4px}
+.cele .cst div{font:600 12px var(--b);color:var(--mute)}.cele .cst b{display:block;font:700 24px var(--f);color:var(--ink);font-variant-numeric:tabular-nums}
+.cele .cpr{display:inline-flex;align-items:center;gap:5px;margin-top:10px;background:var(--accT);color:#8a5a00;border-radius:20px;padding:5px 12px;font:700 14px var(--b)}
+.cele .cpr svg.i{width:16px;height:16px}
+.cele small{display:block;margin-top:14px;color:#94a3b8;font:500 12px var(--b)}
+.conf{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;z-index:1;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--r));}}
+@media(prefers-reduced-motion:reduce){.conf{display:none}.cele .cc{animation:none}}
 </style></head><body>
 <div class="app">
 <section id="home">
@@ -677,7 +692,24 @@ $('#csDel').onclick=()=>{const e=findEx(csId);closeSheets();if(!e)return;e.hidde
  toast(e.name+' deleted',()=>{e.hidden=false;save();renderHome()})};
 
 /* done, media, video */
-$('#doneBtn').onclick=()=>{const L=xl(cur);L.done=!L.done;save();renderDone()};
+$('#doneBtn').onclick=()=>{const L=xl(cur);L.done=!L.done;save();renderDone();if(L.done)celebrate(cur)};
+/* celebration when an exercise is finished, then back to Today's Workout */
+let celeT=null;
+function celebrate(id){const e=findEx(id),L=peek(id)||{recs:[]},sets=L.recs.filter(r=>r.k==='set'),vol=sets.reduce((v,r)=>v+r.w*r.r,0),prs=sets.filter(r=>r.pr).length;
+ const day=exType(id),list=visible(day),all=list.length&&list.every(x=>stats(x.id).done),ds=dayStats(dkey());
+ const msgs=['Great job!','Nice work!','Strong set!','Well done!','Crushed it!'];
+ const title=all?'Workout complete!':msgs[Math.floor(Math.random()*msgs.length)];
+ const sub=all?`You finished every exercise in ${esc(dayName(day))} today.`:`${esc(e?e.name:'Exercise')} is done.`;
+ const st=all?[['Time',dayDur(dkey(),true)?fdur(dayDur(dkey(),true)):'0m'],['Sets',ds.sets],['Volume',fvol(ds.vol)]]:[['Sets',sets.length],['Best '+U(),sets.length?fw(Math.max(...sets.map(r=>r.w))):'0'],['Volume',fvol(vol)]];
+ const o=document.createElement('div');o.className='cele';o.setAttribute('role','alert');
+ const cols=['#f5b800','#22a447','#3b82f6','#ef4444','#8b5cf6','#f97316'];
+ o.innerHTML=Array.from({length:all?70:40},(_,i)=>`<i class="conf" style="left:${Math.random()*100}%;background:${cols[i%cols.length]};--dx:${(Math.random()*160-80).toFixed(0)}px;--r:${(Math.random()*900-450).toFixed(0)}deg;animation-duration:${(1.6+Math.random()*1.6).toFixed(2)}s;animation-delay:${(Math.random()*.4).toFixed(2)}s"></i>`).join('')
+  +`<div class="cc"><div class="big">${ic('check')}</div><h2>${title}</h2><p>${sub}</p>
+   <div class="cst">${st.map(([l,v])=>`<div><b>${v}</b>${l}</div>`).join('')}</div>
+   ${prs?`<span class="cpr">${ic('trophy')}${prs} new PR${prs>1?'s':''}</span>`:''}<small>Tap anywhere to continue</small></div>`;
+ document.body.appendChild(o);try{if(ST().vib)navigator.vibrate&&navigator.vibrate([40,60,40])}catch(x){}
+ const done=()=>{clearTimeout(celeT);if(!o.isConnected)return;o.remove();if(cur===id){if(prevRoute==='')history.back();else location.hash=''}};
+ o.addEventListener('click',done);celeT=setTimeout(done,all?3200:2200)}
 $('#gif').onclick=()=>{$('#mDel').hidden=!media(cur);openSheet($('#mediaSheet'))};
 $('#mUp').onclick=()=>{closeSheets();$('#file').click()};
 $('#mDel').onclick=()=>{setMedia(cur,null);save();closeSheets();renderMedia();toast('Image removed')};
@@ -1008,7 +1040,8 @@ $('#date').textContent=fmtK(dkey(),{weekday:'short',month:'short',day:'numeric'}
 $$('.bk').forEach(b=>{b.innerHTML=ic('back');b.onclick=()=>history.length>1?history.back():(location.hash='')});
 $('#calPrev').innerHTML=ic('back');$('#calNext').innerHTML='<svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>';
 $('#back').onclick=()=>{if(location.hash)history.back();else route()};
-function route(){const h=location.hash.slice(1);closeSheets(true);
+let prevRoute=null,curRoute=null;
+function route(){const h=location.hash.slice(1);prevRoute=curRoute;curRoute=h;closeSheets(true);
  if(h.startsWith('ex-')&&findEx(h.slice(3)))openEx(h.slice(3));
  else if(h==='history'){cur=null;show('histPage');renderHistory();tick()}
  else if(h==='settings'){cur=null;show('setPage');renderSettings();tick()}
