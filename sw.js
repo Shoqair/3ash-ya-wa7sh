@@ -1,6 +1,6 @@
 // Offline support: app files are cached, so the app opens even without internet.
 // Bump VERSION whenever you change any file, so phones pick up the new version.
-const VERSION = 'workout-v10';
+const VERSION = 'workout-v11';
 const FILES = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
