@@ -131,7 +131,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 /* sheets */
 .sheet{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
 .sheet.open{display:flex}
-.panel{background:#fff;width:100%;max-width:460px;border-radius:22px 22px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));animation:up .2s}
+.panel{background:#fff;width:100%;max-width:460px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));animation:up .2s}
 .panel::before{content:'';display:block;width:40px;height:5px;border-radius:5px;background:#d6dbe1;margin:0 auto 12px}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .panel h4{font:700 22px var(--f);margin:0 0 12px;text-align:center}
@@ -211,6 +211,25 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .dset .n{width:22px;height:22px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font:700 13px var(--f);flex:none}
 .dset b{font:700 18px var(--f)}.dset .badge{margin-left:auto;padding:3px 8px;font-size:12px;border:1px solid var(--line)}
 .secth{font:700 22px var(--f);margin:20px 16px 2px}
+/* add / edit exercises */
+.card{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.card.press{transform:scale(.98);transition:transform .3s}
+.addex{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 28px);margin:10px 14px;height:56px;border:1.5px dashed #c3c9d1;border-radius:16px;background:none;color:#475569;font:700 17px var(--b)}
+.addex:active{background:#e9ecf0}
+.hint{text-align:center;font:500 12px var(--b);color:#94a3b8;margin:2px 0 8px}
+.ef{display:flex;flex-direction:column;gap:12px}
+.ef label{font:600 13px var(--b);color:var(--mute);display:block;margin-bottom:5px}
+.ef input[type=text],.ef input[type=url]{width:100%;height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;background:#fff}
+.ef input:focus{border-color:#111;outline:none}
+.imgpick{display:flex;align-items:center;gap:14px}
+.imgbox{width:88px;height:88px;border-radius:16px;border:1.5px dashed #c3c9d1;background:var(--soft) center/cover no-repeat;display:grid;place-items:center;color:#94a3b8;flex:none;padding:0}
+.imgbox.has{border:0}.imgbox.has svg{display:none}
+.imgact{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.lnk{border:0;background:none;padding:4px 0;font:700 15px var(--b);color:#0f172a}.lnk.red{color:#b42323}
+.typechips{display:flex;gap:6px}
+.typechips button{flex:1;height:40px;border-radius:10px;border:0;background:var(--soft);font:700 16px var(--f);color:#475569}
+.typechips button.on{background:var(--acc);color:#111}
+.err{color:#b42323;font:600 13px var(--b);margin-top:4px}
 </style></head><body>
 <div class="app">
 <section id="home">
@@ -265,6 +284,20 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
 <div class="sheet" id="wheel"><div class="panel"><h4 id="wTitle"></h4><div class="wcols" id="wCols"></div>
   <div class="row"><button data-close>Cancel</button><button class="pri" id="wOk">Done</button></div></div></div>
+<div class="sheet" id="exForm"><div class="panel"><h4 id="efTitle">New exercise</h4>
+  <form class="ef" id="efForm" novalidate>
+    <div><label>Image or GIF</label><div class="imgpick"><button type="button" class="imgbox" id="efImg" aria-label="Choose image"><span data-ic="image"></span></button>
+      <div class="imgact"><button type="button" class="lnk" id="efPick">Choose image</button><button type="button" class="lnk red" id="efRm" hidden>Remove image</button></div></div>
+      <input type="file" id="efFile" accept="image/*" hidden></div>
+    <div><label for="efName">Exercise name</label><input type="text" id="efName" maxlength="40" placeholder="e.g. Cable Fly" autocomplete="off"><div class="err" id="efErr" hidden></div></div>
+    <div><label>Day</label><div class="typechips" id="efType"><button type="button" data-t="push">Push</button><button type="button" data-t="pull">Pull</button><button type="button" data-t="legs">Legs</button></div></div>
+    <div><label for="efYt">YouTube link (optional)</label><input type="url" id="efYt" placeholder="https://youtu.be/…" autocomplete="off"></div>
+    <div class="row" style="margin-top:4px"><button type="button" data-close>Cancel</button><button type="submit" class="pri">Save</button></div>
+  </form></div></div>
+<div class="sheet" id="cardSheet"><div class="panel"><h4 id="csTitle"></h4>
+  <button class="opt" id="csEdit"><span data-ic="sliders"></span>Edit exercise</button>
+  <button class="opt danger" id="csDel"><span data-ic="trash"></span>Delete from this day</button>
+  <div class="row"><button data-close>Cancel</button></div></div></div>
 <div class="sheet" id="mediaSheet"><div class="panel"><h4>Exercise image</h4>
   <button class="opt" id="mUp"><span data-ic="upload"></span>Upload GIF or image</button>
   <button class="opt danger" id="mDel"><span data-ic="trash"></span>Remove current image</button>
@@ -352,21 +385,24 @@ $('#tBtn').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('#toast').hidden=true};
 
 /* ---------- home ---------- */
 function avatar(id){const m=media(id)||thumbUrl(id);return m?`<img src="${esc(m)}" alt="" loading="lazy">`:AV}
+const visible=t=>(S.ex[t]||[]).filter(e=>!e.hidden);
 function renderHome(){
  autoDay();renderSum();
  $$('.tab').forEach(b=>{const on=b.dataset.day===S.day;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
- const list=S.ex[S.day]||[];let done=0;
+ const list=visible(S.day);let done=0;
  $('#list').innerHTML=list.map(e=>{const s=stats(e.id);if(s.done)done++;
   return `<div class="card${s.done?' done':''}" data-id="${esc(e.id)}" role="button" tabindex="0">
    <div class="av">${avatar(e.id)}</div>
    <div><div class="nm">${esc(e.name)}</div>${lastLine(e.id)}<div class="stats">
     <span>${ic('trophy')}<b>${s.max?fnum(s.max):'0'}</b>kg</span><span>${ic('repeat')}<b>${s.n}</b>${s.n===1?'set':'sets'}</span><span>${ic('trend')}<b>${s.vol?fvol(s.vol):'0'}</b>vol</span></div></div>
-   <button class="chk" data-chk aria-label="${s.done?'Mark not done':'Mark done'}">${s.done?CHK_ON:CHK_OFF}</button></div>`}).join('')||'<p class="empty">No exercises in this day yet.</p>';
+   <button class="chk" data-chk aria-label="${s.done?'Mark not done':'Mark done'}">${s.done?CHK_ON:CHK_OFF}</button></div>`}).join('')+(list.length?'':'<p class="empty">No exercises yet. Add your first one.</p>')
+  +`<button class="addex" id="addEx">${ic('plus')}Add exercise</button>`+(list.length?'<p class="hint">Press and hold a card to edit or delete it</p>':'');
  $('#bar').style.width=(list.length?done/list.length*100:0)+'%';
  $('#progTxt').textContent=done+' of '+list.length+' done';
 }
 $$('.tab').forEach(b=>b.onclick=()=>{S.day=b.dataset.day;S.autoFor=dkey();save();renderHome()});
-$('#list').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;
+$('#list').addEventListener('click',e=>{if(e.target.closest('#addEx')){openForm(null);return}
+ const c=e.target.closest('.card');if(!c)return;if(pressFired){pressFired=false;return}
  if(e.target.closest('[data-chk]')){const L=xl(c.dataset.id);L.done=!L.done;save();renderHome();return}
  location.hash='ex-'+c.dataset.id});
 $('#list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('card'))location.hash='ex-'+e.target.dataset.id});
@@ -483,6 +519,51 @@ function tick(){const T=S.timer,btn=$('#restBtn'),pill=$('#pill');
 $('#pill').onclick=()=>{if(S.timer)location.hash='ex-'+S.timer.id};
 setInterval(tick,250);
 
+/* ---------- add / edit / delete exercises ---------- */
+// shrink big photos so they fit in phone storage; GIFs are kept as they are so they still move
+function readImage(f){return new Promise((ok,bad)=>{
+ if(f.type==='image/gif'||f.size<350e3){if(f.size>2.5e6)return bad('big');const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=bad;rd.readAsDataURL(f);return}
+ const url=URL.createObjectURL(f),im=new Image();im.onload=()=>{const m=720,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');
+  c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',.85))};
+ im.onerror=()=>{URL.revokeObjectURL(url);bad('read')};im.src=url})}
+let ed={id:null,img:undefined,type:'push'};
+function setEfImg(src){const b=$('#efImg');b.classList.toggle('has',!!src);b.style.backgroundImage=src?`url("${src}")`:'';$('#efRm').hidden=!src;$('#efPick').textContent=src?'Change image':'Choose image'}
+function setEfType(t){ed.type=t;$$('#efType button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
+function openForm(id){const e=id?findEx(id):null;ed={id,img:undefined,type:e?exType(id):S.day};
+ $('#efTitle').textContent=e?'Edit exercise':'New exercise';$('#efName').value=e?e.name:'';$('#efYt').value=e?(S.yt[id]||''):'';
+ $('#efErr').hidden=true;setEfImg(e?(media(id)||thumbUrl(id)):null);if(e&&!media(id))$('#efRm').hidden=true;setEfType(ed.type);
+ $('#exForm').classList.add('open');setTimeout(()=>{if(!e)$('#efName').focus()},250)}
+$$('#efType button').forEach(b=>b.onclick=()=>setEfType(b.dataset.t));
+$('#efName').addEventListener('input',()=>$('#efErr').hidden=true);
+$('#efImg').onclick=$('#efPick').onclick=()=>$('#efFile').click();
+$('#efRm').onclick=()=>{ed.img=null;setEfImg(null)};
+$('#efFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{ed.img=await readImage(f);setEfImg(ed.img)}catch(err){toast(err==='big'?'GIF is too big (max 2.5 MB)':'Could not read this image')}};
+$('#efForm').onsubmit=e=>{e.preventDefault();const name=$('#efName').value.trim().replace(/\s+/g,' '),yt=$('#efYt').value.trim(),err=$('#efErr');
+ if(!name){err.textContent='Please type a name';err.hidden=false;$('#efName').focus();return}
+ if(visible(ed.type).some(x=>x.id!==ed.id&&x.name.toLowerCase()===name.toLowerCase())){err.textContent='This day already has an exercise with this name';err.hidden=false;return}
+ if(yt&&(!/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(yt)||!ytId(yt))){toast('Paste a valid YouTube video link');return}
+ let id=ed.id;
+ if(!id){id=ed.type+'-'+(name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'ex')+'-'+Date.now().toString(36).slice(-4);(S.ex[ed.type]=S.ex[ed.type]||[]).push({id,name})}
+ else{const from=exType(id),e2=findEx(id);e2.name=name;
+  if(from!==ed.type){S.ex[from]=S.ex[from].filter(x=>x.id!==id);(S.ex[ed.type]=S.ex[ed.type]||[]).push(e2)}}
+ if(yt)S.yt[id]=yt;else delete S.yt[id];
+ try{if(ed.img===null)localStorage.removeItem('wtm-'+id);else if(ed.img)localStorage.setItem('wtm-'+id,ed.img)}catch(x){toast('Saved, but the image is too big to store')}
+ S.day=ed.type;S.autoFor=dkey();save();closeSheets();renderHome();toast(ed.id?'Exercise updated':'Exercise added')};
+// press and hold a card for edit / delete
+let pressT=null,pressFired=false,pressCard=null,px=0,py=0,csId=null;
+$('#list').addEventListener('pointerdown',e=>{const c=e.target.closest('.card');if(!c||e.target.closest('[data-chk]'))return;
+ pressCard=c;px=e.clientX;py=e.clientY;c.classList.add('press');clearTimeout(pressT);
+ pressT=setTimeout(()=>{pressFired=true;setTimeout(()=>pressFired=false,700);c.classList.remove('press');try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}openCardSheet(c.dataset.id)},550)});
+const cancelPress=()=>{clearTimeout(pressT);if(pressCard)pressCard.classList.remove('press');pressCard=null};
+$('#list').addEventListener('pointermove',e=>{if(pressCard&&Math.hypot(e.clientX-px,e.clientY-py)>10)cancelPress()});
+['pointerup','pointercancel','pointerleave'].forEach(t=>$('#list').addEventListener(t,cancelPress));
+$('#list').addEventListener('contextmenu',e=>{const c=e.target.closest('.card');if(!c)return;e.preventDefault();cancelPress();if(!pressFired){pressFired=true;setTimeout(()=>pressFired=false,700);openCardSheet(c.dataset.id)}});
+function openCardSheet(id){csId=id;$('#csTitle').textContent=findEx(id).name;$('#cardSheet').classList.add('open')}
+$('#csEdit').onclick=()=>{closeSheets();openForm(csId)};
+$('#csDel').onclick=()=>{const e=findEx(csId);closeSheets();if(!e)return;e.hidden=true;save();renderHome();
+ toast(e.name+' deleted',()=>{e.hidden=false;save();renderHome()})};
+
 /* done, media, video */
 $('#doneBtn').onclick=()=>{const L=xl(cur);L.done=!L.done;save();renderDone()};
 $('#gif').onclick=()=>{$('#mDel').hidden=!media(cur);$('#mediaSheet').classList.add('open')};
@@ -588,7 +669,7 @@ function loadDemo(){const today=dkey(),plan=['push','pull','legs',null],BASE={pu
  const prevMax={};
  for(let i=12;i>=1;i--){const k=addDays(today,-i),di=12-i,t=plan[di%4];if(!t)continue;const round=Math.floor(di/4);
   const L=S.log[k]||(S.log[k]={});let ts=kdate(k).getTime()+19*3600e3;const dayMax={};
-  S.ex[t].forEach((e,j)=>{if(L[e.id])return;const base=(BASE[t][j]??20)+round*2.5,recs=[];
+  visible(t).forEach((e,j)=>{if(L[e.id])return;const base=(BASE[t][j]??20)+round*2.5,recs=[];
    [[base*.5,10,'Warm-up'],[base,8,'Working'],[base,7,'Working'],[base+2.5,5,'Failure']].forEach(([w,r,tt],si)=>{
     w=Math.round(w*2)/2;const rec={k:'set',w,r,t:tt,ts,demo:true};
     const before=Math.max(prevMax[e.id]??-1,dayMax[e.id]??-1);if(prevMax[e.id]!==undefined&&w>before)rec.pr=true;
