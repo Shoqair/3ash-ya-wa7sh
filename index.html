@@ -315,7 +315,9 @@ button.lastx{width:calc(100% - 24px);border:0;text-align:left;color:inherit}butt
 .tgt .use{margin-left:auto;align-self:center;background:#111;color:#fff;border-radius:9px;padding:6px 10px;font:700 13px var(--b);white-space:nowrap}
 .rpe{display:flex;align-items:center;gap:10px;margin:10px 12px 0;background:#fff;border-radius:14px;box-shadow:var(--sh);padding:8px 12px}
 .rpe>span{font:600 13px var(--b);color:var(--mute);white-space:nowrap}.rpe .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-.rpe .chips button{min-width:34px;height:32px;padding:0 6px}
+.rpe .chips button{min-width:0;height:32px;padding:0 10px}
+.rpe .chips button.on{background:var(--ec,#111);color:#fff}
+.eff{font:700 11px var(--b);margin-left:6px;white-space:nowrap;padding:2px 6px;border-radius:6px;background:#fff;color:var(--ec)}
 .tools{display:flex;gap:8px;margin:10px 12px 0;flex-wrap:wrap}
 .tools button{flex:1 1 140px;height:40px;border:0;border-radius:12px;background:#fff;box-shadow:var(--sh);font:700 14px var(--b);display:flex;align-items:center;justify-content:center;gap:6px;color:#111}
 .tools svg.i{width:16px;height:16px}
@@ -368,10 +370,10 @@ button.lastx{width:calc(100% - 24px);border:0;text-align:left;color:inherit}butt
       <div class="ctr"><button class="sb" data-k="t" data-d="-1" aria-label="Rest minus 15 seconds"></button><button class="val" id="vT" data-wheel="t" aria-label="Pick rest time"><b></b><small>min:sec</small></button><button class="sb" data-k="t" data-d="1" aria-label="Rest plus 15 seconds"></button></div>
       <div class="restw"><button class="act" id="restBtn"><span id="restIc" data-ic="timer"></span><b id="restLbl">Rest</b></button><button id="cancelRest" aria-label="Cancel rest" data-ic="x" hidden></button></div></div>
   </div>
-  <div class="rpe"><span>Effort (RPE)</span><div class="chips" id="rpeChips"></div></div>
+  <div class="rpe"><span>Effort</span><div class="chips" id="rpeChips"></div></div>
   <button class="lastx tgt" id="tgt" hidden></button>
   <button class="lastx" id="lastx"></button>
-  <div class="tools"><button id="wuBtn"><span data-ic="flame"></span>Warm-up sets</button><button id="ssBtn" hidden></button></div>
+  <div class="tools"><button id="wuBtn"><span data-ic="list"></span>Suggested sets</button><button id="ssBtn" hidden></button></div>
   <div class="notebox"><label for="exNote"><span data-ic="note"></span>Notes</label><textarea id="exNote" rows="1" placeholder="Seat height, grip, cues…"></textarea></div>
   <div class="rh"><h2>Records</h2><small>Swipe left to delete</small></div>
   <div id="recs"></div>
@@ -441,8 +443,8 @@ button.lastx{width:calc(100% - 24px);border:0;text-align:left;color:inherit}butt
   <div class="lsum" id="lsSum"></div><div id="lsList"></div>
   <p class="note" style="text-align:center">Tap a set to use its weight and reps.</p>
   <div class="row"><button data-close>Close</button></div></div></div>
-<div class="sheet" id="wuSheet"><div class="panel"><h4>Warm-up sets</h4><p class="note" id="wuNote" style="text-align:center;margin:-6px 0 10px"></p>
-  <div id="wuList"></div><p class="note" style="text-align:center">Tap a set to put it in the counters as a Warm-up.</p>
+<div class="sheet" id="wuSheet"><div class="panel"><h4>Suggested sets</h4><p class="note" id="wuNote" style="text-align:center;margin:-6px 0 10px"></p>
+  <div id="wuList"></div><p class="note" style="text-align:center" id="wuHint">Tap a set to put its weight, reps and type in the counters.</p>
   <div class="row"><button data-close>Close</button></div></div></div>
 <div class="sheet" id="mediaSheet"><div class="panel"><h4>Exercise image</h4>
   <button class="opt" id="mUp"><span data-ic="upload"></span>Upload GIF or image</button>
@@ -507,6 +509,7 @@ const P={
  alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
  flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
  note:'<path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><path d="M15 3v6h6"/>',
+ list:'<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
  reset:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
  check:'<path d="M20 6 9 17l-5-5"/>'
 };
@@ -597,7 +600,7 @@ $('#list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList
 /* ---------- exercise page ---------- */
 function openEx(id){cur=id;$('#exName').textContent=findEx(id).name;
  const ls=lastSession(id),L0=S.last[id]||{},ex0=findEx(id);
- inp={w:L0.w??(ls?ls.b.w:10),r:L0.r??(ls?ls.b.r:8),rest:ex0.rest||L0.rest||ST().rest,t:ST().defType,rpe:null};
+ inp={w:L0.w??(ls?ls.b.w:10),r:L0.r??(ls?ls.b.r:8),rest:ex0.rest||L0.rest||ST().rest,t:ST().defType,eff:null};
  const tg=target(id),doneToday=peek(id)&&peek(id).recs.some(r=>r.k==='set');if(tg&&!doneToday){inp.w=tg.w;inp.r=tg.r}
  renderInputs();renderMedia();renderRecs();renderDone();renderRpe();renderTools();$('#exNote').value=ex0.note||'';autoGrow();
  show('exPage');renderLastX();renderTarget();fitAll();tick();}
@@ -623,7 +626,7 @@ function renderPR(){const b=best(cur),el=$('#pr');
 function renderDone(){const d=!!(peek(cur)&&peek(cur).done);const b=$('#doneBtn');b.classList.toggle('on',d);b.innerHTML=d?ic('check')+'Exercise done':'Finish exercise'}
 function renderRecs(flash){renderPR();renderChart();const L=peek(cur),recs=L?L.recs:[];let n=0;
  $('#recs').innerHTML=recs.length?recs.map((r,i)=>{const body=r.k==='set'
-  ?`<div class="rec set"><div class="sn">Set<span>${++n}</span></div><i class="vl"></i><div class="sv"><b>${fw(r.w)}</b><small>${U()}</small><span class="x">×</span><b>${r.r}</b><small>reps</small>${r.rpe?`<span class="rpe-t">@${r.rpe}</span>`:''}</div>${r.pr?`<span class="prm" title="New PR">${ic('trophy')}</span>`:''}<span class="badge ${esc(r.t.toLowerCase())}">${esc(r.t)}</span></div>`
+  ?`<div class="rec set"><div class="sn">Set<span>${++n}</span></div><i class="vl"></i><div class="sv"><b>${fw(r.w)}</b><small>${U()}</small><span class="x">×</span><b>${r.r}</b><small>reps</small>${effTag(r)}</div>${r.pr?`<span class="prm" title="New PR">${ic('trophy')}</span>`:''}<span class="badge ${esc(r.t.toLowerCase())}">${esc(r.t)}</span></div>`
   :`<div class="rec rest">${ic('hourglass')}<span class="rt">Rested</span><span class="rtime">${ft(r.s)}<small>min</small></span></div>`;
   return `<div class="rw${flash&&i===recs.length-1?' new':''}"><button class="del" data-del="${i}" aria-label="Delete record">${ic('trash')}</button>${body}</div>`}).join('')
   :'<p class="empty">No sets yet. Pick the weight and reps, then tap Add Set.</p>';}
@@ -668,7 +671,7 @@ $$('[data-wheel]').forEach(b=>b.onclick=()=>{const k=b.dataset.wheel;
 $('#addSet').onclick=()=>{const prev=bestBefore(cur,dkey()),rec={k:'set',w:inp.w,r:inp.r,t:inp.t,ts:Date.now()};
  const todayMax=Math.max(-1,...((peek(cur)||{recs:[]}).recs.filter(r=>r.k==='set').map(r=>r.w)));
  if(prev&&inp.w>Math.max(prev.w,todayMax))rec.pr=true;
- if(inp.rpe)rec.rpe=inp.rpe;inp.rpe=null;renderRpe();
+ if(inp.eff)rec.eff=inp.eff;
  xl(cur).recs.push(rec);S.last[cur]={...inp};save();renderRecs(true);renderTarget();
  const pe=findEx(cur).ss&&findEx(findEx(cur).ss);
  if(rec.pr){toast('New PR! '+fw(inp.w)+' '+U()+' × '+inp.r,pe&&!pe.hidden?()=>location.hash='ex-'+pe.id:null,pe?'Next: '+pe.name:null);$('#toast').classList.add('pr')}
@@ -850,7 +853,7 @@ $('#lastx').onclick=()=>{const l=lastSession(cur);if(!l)return;const recs=((S.lo
  $('#lsTitle').textContent='Last time · '+fmtK(l.k,{weekday:'short',month:'short',day:'numeric'});
  $('#lsSum').innerHTML=`<div><b>${sets.length}</b>Sets</div><div><b>${fw(Math.max(...sets.map(r=>r.w)))}</b>Best ${U()}</div><div><b>${fvol(sets.reduce((v,r)=>v+r.w*r.r,0))}</b>Volume</div>`;
  let n=0;$('#lsList').innerHTML=recs.map(r=>r.k==='set'
-  ?`<button class="lset" data-w="${r.w}" data-r="${r.r}"><span class="n">${++n}</span><span><b>${fw(r.w)}</b> ${U()} × <b>${r.r}</b>${r.rpe?` <small style="color:var(--mute)">@${r.rpe}</small>`:''}</span>${r.pr?`<span class="hpr">${ic('trophy')}PR</span>`:''}<span class="badge ${esc(r.t.toLowerCase())}">${esc(r.t)}</span></button>`
+  ?`<button class="lset" data-w="${r.w}" data-r="${r.r}"><span class="n">${++n}</span><span><b>${fw(r.w)}</b> ${U()} × <b>${r.r}</b>${effTag(r)}</span>${r.pr?`<span class="hpr">${ic('trophy')}PR</span>`:''}<span class="badge ${esc(r.t.toLowerCase())}">${esc(r.t)}</span></button>`
   :`<div class="lrest">${ic('hourglass')}Rested ${ft(r.s)}</div>`).join('');
  openSheet($('#lastSheet'))};
 $('#lsList').addEventListener('click',e=>{const b=e.target.closest('.lset');if(!b)return;inp.w=+b.dataset.w;inp.r=+b.dataset.r;renderInputs();closeSheets();toast('Set to '+fw(inp.w)+' '+U()+' × '+inp.r)});
@@ -1039,20 +1042,37 @@ function stalled(id){const ks=sessions(id).filter(k=>k<dkey());if(ks.length<4)re
 function target(id){const l=lastSession(id);if(!l)return null;const ex=findEx(id),mn=ex.repMin||8,mx=ex.repMax||12;
  let st=((S.log[l.k]||{})[id]||{recs:[]}).recs.filter(r=>r.k==='set'&&r.t!=='Warm-up');if(!st.length)st=((S.log[l.k]||{})[id]).recs.filter(r=>r.k==='set');
  const top=Math.max(...st.map(r=>r.w)),minR=Math.min(...st.filter(r=>r.w===top).map(r=>r.r));
- if(minR>=mx)return{w:Math.round((top+ST().step)*100)/100,r:mn,up:true,why:`You did ${mx}+ reps at ${fw(top)} ${U()} last time, so go a bit heavier.`};
- return{w:top,r:Math.min(mx,minR+1),up:false,why:`Last time ${fw(top)} ${U()} × ${minR}. Aim for one more rep (range ${mn} to ${mx}).`}}
+ if(minR>=mx)return{w:Math.round((top+ST().step)*100)/100,r:mn,up:true,why:`You reached the top of your rep range, so go a bit heavier.`};
+ return{w:top,r:Math.min(mx,minR+1),up:false,why:`Aim for one more rep than last time (range ${mn} to ${mx}).`}}
 function renderTarget(){const b=$('#tgt'),t=target(cur),st=stalled(cur);b.hidden=!t&&!st;if(b.hidden)return;b.classList.toggle('stall',st);
  b.innerHTML=`<span class="ti">${ic(st?'alert':'target')}</span><span class="tc">${t?`<b>Target: ${fw(t.w)} ${U()} × ${t.r}</b><span>${esc(t.why)}</span>`:''}${st?`<b style="color:#b42323">No progress in your last 3 sessions</b><span>Try a lighter week, or change the rep range for a while.</span>`:''}</span>${t?'<span class="use">Use</span>':''}`}
 $('#tgt').onclick=()=>{const t=target(cur);if(!t)return;inp.w=t.w;inp.r=t.r;renderInputs();toast('Set to '+fw(t.w)+' '+U()+' × '+t.r)};
 // effort (RPE) for the next set
-function renderRpe(){$('#rpeChips').innerHTML=[['','–'],[6,'6'],[7,'7'],[8,'8'],[9,'9'],[10,'10']].map(([v,l])=>`<button data-rpe="${v}" class="${String(inp.rpe||'')===String(v)?'on':''}" aria-label="${v?'RPE '+v:'No RPE'}">${l}</button>`).join('')}
-$('#rpeChips').addEventListener('click',e=>{const b=e.target.closest('[data-rpe]');if(!b)return;inp.rpe=b.dataset.rpe?+b.dataset.rpe:null;renderRpe()});
-// warm-up sets from the weight in the counter
-$('#wuBtn').onclick=()=>{const w=inp.w,st=ST().step,rd=v=>Math.max(0,Math.round(v/st)*st);
- $('#wuNote').textContent=w>0?`Based on ${fw(w)} ${U()} in the counter`:'Set your working weight in the counter first';
- $('#wuList').innerHTML=w>0?[[.4,10],[.6,5],[.8,3]].map(([p,r],i)=>`<button class="lset" data-w="${rd(w*p)}" data-r="${r}"><span class="n">${i+1}</span><span><b>${fw(rd(w*p))}</b> ${U()} × <b>${r}</b></span><span class="badge warm-up">${Math.round(p*100)}%</span></button>`).join(''):'';
+/* effort of the set: chosen like the set type and kept until you change it */
+const EFF={Easy:'#22a447',Mid:'#d4a000',Hard:'#f97316',Tough:'#ef4444'};
+const effOf=r=>r.eff||(r.rpe?(r.rpe<=6?'Easy':r.rpe<=8?'Mid':r.rpe<10?'Hard':'Tough'):null);
+const effTag=r=>{const e=effOf(r);return e?`<span class="eff" style="--ec:${EFF[e]}">${e}</span>`:''};
+function renderRpe(){$('#rpeChips').innerHTML=['Easy','Mid','Hard','Tough'].map(v=>`<button data-eff="${v}" class="${inp.eff===v?'on':''}" style="--ec:${EFF[v]}" aria-pressed="${inp.eff===v}">${v}</button>`).join('')}
+$('#rpeChips').addEventListener('click',e=>{const b=e.target.closest('[data-eff]');if(!b)return;inp.eff=inp.eff===b.dataset.eff?null:b.dataset.eff;renderRpe()});
+// suggested sets for today, built from the heaviest set last time
+function suggested(id){const l=lastSession(id),t=target(id);if(!l||!t)return null;const st=ST().step,rd=v=>Math.max(0,Math.round(v/st)*st);
+ const recs=((S.log[l.k]||{})[id]||{recs:[]}).recs.filter(r=>r.k==='set'),cnt=k=>recs.filter(r=>r.t===k).length;
+ const nW=Math.min(4,Math.max(1,cnt('Warm-up'))),nK=Math.max(1,cnt('Working')),nF=cnt('Failure'),out=[],reps=[10,6,4,3];
+ // each type moves on from its own sets last time: all reps at the top of the range means more weight, otherwise one more rep
+ const ex=findEx(id),mn=ex.repMin||8,mx=ex.repMax||12;
+ const prog=k=>{const ss=recs.filter(r=>r.t===k);if(!ss.length)return{w:t.w,r:t.r};const top=Math.max(...ss.map(r=>r.w)),m=Math.min(...ss.filter(r=>r.w===top).map(r=>r.r));
+  return m>=mx?{w:Math.round((top+st)*100)/100,r:mn}:{w:top,r:Math.min(mx,m+1)}};
+ const wk=prog('Working'),fl=prog('Failure');
+ for(let i=0;i<nW;i++){const pc=nW===1?.6:.4+.4*i/(nW-1);out.push({w:rd(wk.w*pc),r:reps[Math.min(i,3)],t:'Warm-up'})}
+ for(let i=0;i<nK;i++)out.push({w:wk.w,r:wk.r,t:'Working'});
+ for(let i=0;i<nF;i++)out.push({w:fl.w,r:fl.r,t:'Failure'});
+ return{top:l.b.w,out}}
+$('#wuBtn').onclick=()=>{const sg=suggested(cur);
+ $('#wuNote').textContent=sg?`Based on your heaviest set last time: ${fw(sg.top)} ${U()}`:'Do this exercise once and suggestions will show here next time.';
+ $('#wuHint').hidden=!sg;
+ $('#wuList').innerHTML=sg?sg.out.map((x,i)=>`<button class="lset" data-w="${x.w}" data-r="${x.r}" data-t="${x.t}"><span class="n">${i+1}</span><span><b>${fw(x.w)}</b> ${U()} × <b>${x.r}</b></span><span class="badge ${x.t.toLowerCase()}">${x.t}</span></button>`).join(''):'';
  openSheet($('#wuSheet'))};
-$('#wuList').addEventListener('click',e=>{const b=e.target.closest('.lset');if(!b)return;inp.w=+b.dataset.w;inp.r=+b.dataset.r;inp.t='Warm-up';renderInputs();closeSheets();toast('Warm-up: '+fw(inp.w)+' '+U()+' × '+inp.r)});
+$('#wuList').addEventListener('click',e=>{const b=e.target.closest('.lset');if(!b)return;inp.w=+b.dataset.w;inp.r=+b.dataset.r;inp.t=b.dataset.t;renderInputs();closeSheets();toast(inp.t+': '+fw(inp.w)+' '+U()+' × '+inp.r)});
 // superset button + notes
 function renderTools(){const e=findEx(cur),p=e.ss&&findEx(e.ss),b=$('#ssBtn');b.hidden=!(p&&!p.hidden);if(!b.hidden)b.innerHTML=ic('link')+'Superset: '+esc(p.name)}
 $('#ssBtn').onclick=()=>{const e=findEx(cur);if(e.ss)location.hash='ex-'+e.ss};
