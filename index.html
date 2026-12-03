@@ -843,9 +843,16 @@ const fdur=ms=>{const m=Math.round(ms/60000);return m<60?m+'m':Math.floor(m/60)+
 function dayStats(k){const st=setsOf(k);return{sets:st.length,ex:new Set(st.map(x=>x.id)).size,vol:st.reduce((v,x)=>v+x.r.w*x.r.r,0),prs:st.filter(x=>x.r.pr).length}}
 function topSet(id,k){let b=null;for(const r of((S.log[k]||{})[id]||{recs:[]}).recs)if(r.k==='set'&&(!b||r.w>b.w||(r.w===b.w&&r.r>b.r)))b=r;return b}
 function lastSession(id){const t=dkey();const ks=Object.keys(S.log).filter(k=>k<t).sort().reverse();for(const k of ks){const b=topSet(id,k);if(b)return{k,b}}return null}
+// is today's best set a record against every day before? (heavier, or more reps at the same top weight)
+function recheckPRs(){const best={};
+ for(const k of Object.keys(S.log).sort())for(const[id,x]of Object.entries(S.log[k])){const b=best[id];let bw=b?b.w:-1,br=b?b.r:-1;
+  for(const r of x.recs){if(r.k!=='set')continue;const beat=r.w>bw||(r.w===bw&&r.r>br);if(b&&beat)r.pr=true;else delete r.pr;if(beat){bw=r.w;br=r.r}}
+  best[id]={w:bw,r:br}}}
+if(S.prV!==2){recheckPRs();S.prV=2;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function recordToday(id){const prev=bestBefore(id,dkey()),b=topSet(id,dkey());return prev&&b&&(b.w>prev.w||(b.w===prev.w&&b.r>prev.r))?b:null}
 function lastLine(id){const T=peek(id);
  // a new record today, once the exercise is finished, replaces "Last" on the card
- if(T&&T.done&&T.recs.some(r=>r.k==='set'&&r.pr)){const b=topSet(id,dkey());return `<div class="lastl newpr">${ic('trophy')}New PR: ${fw(b.w)} ${U()} × ${b.r} · Today</div>`}
+ if(T&&T.done&&recordToday(id)){const b=topSet(id,dkey());return `<div class="lastl newpr">${ic('trophy')}New PR: ${fw(b.w)} ${U()} × ${b.r} · Today</div>`}
  const l=lastSession(id);return `<div class="lastl">${l?`Last: ${fw(l.b.w)} ${U()} × ${l.b.r} · ${fmtK(l.k)}`:'No previous session'}</div>`}
 function renderLastX(){const l=lastSession(cur),b=$('#lastx');b.disabled=!l;b.setAttribute('aria-label',l?'Show the sets from last time':'');
  b.innerHTML=ic('history')+(l?`Last time: <b>${fw(l.b.w)} ${U()} × ${l.b.r}</b><small>${fmtK(l.k,{weekday:'short',month:'short',day:'numeric'})}</small><svg class="i go" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>`:'First time doing this exercise')}
