@@ -244,6 +244,12 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .lfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;font:500 12px var(--b);color:var(--mute);padding:6px 2px 2px}
 .lfoot .lnk{font-size:13px;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.lbar{transition:none}}
+.acct{border-bottom:1px solid var(--line)!important;border-radius:12px 12px 0 0!important;margin-bottom:8px;padding-bottom:16px!important}
+.acct .at{display:flex;flex-direction:column;line-height:1.25;min-width:0}.acct .at small{font:500 12px var(--b);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acct.on>svg.i{color:var(--grn)}.acct.err>svg.i{color:#b42323}
+.ef input[type=email],.ef input[type=password]{width:100%;height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;background:#fff}
+.acbox{display:flex;gap:12px;align-items:center;background:var(--soft);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.acbox svg.i{color:var(--grn)}.acbox b{display:block;overflow-wrap:anywhere}.acbox small{color:var(--mute);font-size:13px}
 </style></head><body>
 <div class="app">
 <section id="home">
@@ -312,6 +318,21 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <button class="opt" id="csEdit"><span data-ic="sliders"></span>Edit exercise</button>
   <button class="opt danger" id="csDel"><span data-ic="trash"></span>Delete from this day</button>
   <div class="row"><button data-close>Cancel</button></div></div></div>
+<div class="sheet" id="acctSheet"><div class="panel"><h4 id="acTitle">Account</h4>
+  <form class="ef" id="acForm" novalidate>
+    <p class="note" style="margin:0 0 2px">Sign in to keep your workouts, exercises and images online and see them on any phone.</p>
+    <div><label for="acEmail">Email</label><input type="email" id="acEmail" autocomplete="email" inputmode="email" placeholder="you@example.com"></div>
+    <div><label for="acPass">Password</label><input type="password" id="acPass" autocomplete="current-password" placeholder="At least 6 characters"></div>
+    <div class="err" id="acErr" hidden></div>
+    <div class="row" style="margin-top:2px"><button type="button" id="acUp">Create account</button><button type="submit" class="pri" id="acIn">Sign in</button></div>
+  </form>
+  <div id="acOn" hidden>
+    <div class="acbox"><span data-ic="cloud"></span><div><b id="acEmailT"></b><small id="acSync"></small></div></div>
+    <button class="opt" id="acNow"><span data-ic="reset"></span>Sync now</button>
+    <button class="opt danger" id="acOut"><span data-ic="x"></span>Sign out</button>
+    <p class="note">Signing out keeps your data on this phone.</p>
+  </div>
+  <div class="row"><button data-close>Close</button></div></div></div>
 <div class="sheet" id="mediaSheet"><div class="panel"><h4>Exercise image</h4>
   <button class="opt" id="mUp"><span data-ic="upload"></span>Upload GIF or image</button>
   <button class="opt danger" id="mDel"><span data-ic="trash"></span>Remove current image</button>
@@ -324,6 +345,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   </div></div>
   <div class="row"><button data-close>Close</button><button class="pri" id="ytSave">Save link</button></div></div></div>
 <div class="drawer" id="drawer"><nav><h4>Menu</h4>
+  <button id="mAcct" class="acct"><span data-ic="cloud"></span><span class="at"><b id="acctT">Sign in</b><small id="acctS">Save your workouts online</small></span></button>
   <button id="mHist"><span data-ic="history"></span>Workout history</button>
   <button id="mLib"><span data-ic="book"></span>Exercise library<em>Soon</em></button>
   <button id="mSet"><span data-ic="sliders"></span>Settings<em>Soon</em></button>
@@ -331,6 +353,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <button id="mReset"><span data-ic="reset"></span><span id="mResetT">Reset today’s log</span></button></nav></div>
 <div class="toast" id="toast" hidden><span id="tMsg"></span><button id="tBtn" hidden>Undo</button></div>
 
+<script src="vendor/supabase.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -365,6 +388,7 @@ const P={
  sliders:'<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',
  link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
  clip:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
+ cloud:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
  reset:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
  check:'<path d="M20 6 9 17l-5-5"/>'
 };
@@ -382,7 +406,11 @@ const KEY='workout-log-v1';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.ex)S={day:'pull',ex:DEF,log:{},yt:{},last:{},timer:null};
 S.yt=S.yt||{};S.last=S.last||{};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{queuePush()}catch(e){}};
+S.media=S.media||{};
+/* every image change goes through here so it can sync */
+function setMedia(id,data){try{if(data)localStorage.setItem('wtm-'+id,data);else localStorage.removeItem('wtm-'+id)}catch(e){return false}
+ if(data)S.media[id]=Date.now();else delete S.media[id];try{mediaChanged(id)}catch(e){}return true}
 const media=id=>{try{return localStorage.getItem('wtm-'+id)}catch(e){return null}};
 const today=()=>S.log[dkey()]||(S.log[dkey()]={});
 const xl=id=>today()[id]||(today()[id]={recs:[],done:false});
@@ -566,7 +594,7 @@ $('#efForm').onsubmit=e=>{e.preventDefault();const name=$('#efName').value.trim(
  else{const from=exType(id),e2=findEx(id);e2.name=name;
   if(from!==ed.type){S.ex[from]=S.ex[from].filter(x=>x.id!==id);(S.ex[ed.type]=S.ex[ed.type]||[]).push(e2)}}
  if(yt)S.yt[id]=yt;else delete S.yt[id];
- try{if(ed.img===null)localStorage.removeItem('wtm-'+id);else if(ed.img)localStorage.setItem('wtm-'+id,ed.img)}catch(x){toast('Saved, but the image is too big to store')}
+ if(ed.img===null)setMedia(id,null);else if(ed.img&&!setMedia(id,ed.img))toast('Saved, but the image is too big to store');
  S.day=ed.type;S.autoFor=dkey();save();closeSheets();renderHome();toast(ed.id?'Exercise updated':'Exercise added')};
 // press and hold a card for edit / delete
 let pressT=null,pressFired=false,pressCard=null,px=0,py=0,csId=null;
@@ -586,10 +614,10 @@ $('#csDel').onclick=()=>{const e=findEx(csId);closeSheets();if(!e)return;e.hidde
 $('#doneBtn').onclick=()=>{const L=xl(cur);L.done=!L.done;save();renderDone()};
 $('#gif').onclick=()=>{$('#mDel').hidden=!media(cur);openSheet($('#mediaSheet'))};
 $('#mUp').onclick=()=>{closeSheets();$('#file').click()};
-$('#mDel').onclick=()=>{try{localStorage.removeItem('wtm-'+cur)}catch(e){}closeSheets();renderMedia();toast('Image removed')};
+$('#mDel').onclick=()=>{setMedia(cur,null);save();closeSheets();renderMedia();toast('Image removed')};
 $('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
- if(f.size>2.5e6){toast('Image is too big (max 2.5 MB)');return}
- const rd=new FileReader();rd.onload=()=>{try{localStorage.setItem('wtm-'+cur,rd.result);renderMedia();toast('Image saved')}catch(err){toast('Could not store this image')}};rd.readAsDataURL(f)};
+ if(f.type==='image/gif'&&f.size>2.5e6){toast('GIF is too big (max 2.5 MB)');return}
+ readImage(f).then(d=>{if(setMedia(cur,d)){save();renderMedia();toast('Image saved')}else toast('Could not store this image')}).catch(()=>toast('Could not read this image'))};
 const isYt=v=>/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(v)&&!!ytId(v);
 /* link bar slides open from the link icon; open by default when there is no video yet */
 function setBar(open,focus){$('#lbar').classList.toggle('open',open);const b=$('#lkBtn');b.classList.toggle('on',open);b.setAttribute('aria-expanded',open);
@@ -699,6 +727,108 @@ function renderChart(){const host=$('#chart');const pts=Object.keys(S.log).sort(
    ${pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.w)}" r="${i===last?4.5:3}" fill="${i===last?'#111':'#f5b800'}"/>`).join('')}
    <text x="${L}" y="${H-6}" font-size="11" fill="#64748b">${fmtK(pts[0].k)}</text><text x="${W-R}" y="${H-6}" font-size="11" fill="#64748b" text-anchor="end">${fmtK(pts[last].k)}</text></svg>`};
  chartDraw=draw;if(!chartRO){chartRO=new ResizeObserver(()=>chartDraw&&chartDraw());chartRO.observe(host)}draw()}
+
+/* ---------- accounts + cloud sync (Supabase) ----------
+   Works offline first: everything is saved on the phone, then sent to Supabase when signed in.
+   Rows: workout_state (exercise lists, video links, image versions) and workout_days (one per day). */
+const SB_URL='', SB_KEY='';
+const SKEY='workout-sync-v1';
+let sb=null,user=null,sy=null,pushT=null,busy=false,again=false,syncErr='',lastOk=0;
+try{sy=JSON.parse(localStorage.getItem(SKEY))}catch(e){}
+if(!sy)sy={uid:null,lastPull:null,snap:{state:null,days:{}},have:{},up:{},del:{}};
+const saveSy=()=>{try{localStorage.setItem(SKEY,JSON.stringify(sy))}catch(e){}};
+const hash=str=>{let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+ h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
+const stateData=()=>({ex:S.ex,yt:S.yt,last:S.last,media:S.media});
+const hState=()=>hash(JSON.stringify(stateData()));
+const hDay=k=>{const d=S.log[k];return hash(d&&Object.keys(d).length?JSON.stringify(d):'{}')};
+function queuePush(){if(!user)return;clearTimeout(pushT);pushT=setTimeout(()=>syncNow(false),1500)}
+function mediaChanged(id){if(!user)return;if(S.media[id]){sy.up[id]=1;delete sy.del[id]}else{sy.del[id]=1;delete sy.up[id]}saveSy()}
+function acctUI(){const b=$('#mAcct');if(!b)return;b.hidden=!sb;
+ b.classList.toggle('on',!!user&&!syncErr);b.classList.toggle('err',!!user&&!!syncErr);
+ $('#acctT').textContent=user?user.email:'Sign in';
+ $('#acctS').textContent=!user?'Save your workouts online':syncErr?'Sync problem, tap for details':busy?'Syncing…':lastOk?'Synced '+new Date(lastOk).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'Signed in';
+ $('#acForm').hidden=!!user;$('#acOn').hidden=!user;$('#acTitle').textContent=user?'Account':'Sign in';
+ if(user){$('#acEmailT').textContent=user.email;$('#acSync').textContent=syncErr||$('#acctS').textContent}}
+const dataUrlToBlob=async d=>(await fetch(d)).blob();
+const blobToDataUrl=b=>new Promise((ok,bad)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=bad;r.readAsDataURL(b)});
+function mergeDay(a,b){const out={...a};for(const[id,x]of Object.entries(b||{})){const y=out[id];if(!y||(x.recs||[]).length>(y.recs||[]).length)out[id]=x}return out}
+async function firstSync(){
+ const[st,dy]=await Promise.all([sb.from('workout_state').select('data,updated_at').maybeSingle(),sb.from('workout_days').select('day,data,updated_at')]);
+ if(st.error)throw st.error;if(dy.error)throw dy.error;
+ const rDays=dy.data||[],rState=st.data&&st.data.data;
+ sy={uid:user.id,lastPull:null,snap:{state:null,days:{}},have:{},up:{},del:{}};
+ if(rState){// merge: account data wins, keep exercises that only exist on this phone
+  for(const t of Object.keys({...S.ex,...rState.ex})){const r=(rState.ex||{})[t]||[],l=S.ex[t]||[];rState.ex=rState.ex||{};rState.ex[t]=[...r,...l.filter(e=>!r.some(x=>x.id===e.id))]}
+  S.ex=rState.ex;S.yt={...S.yt,...(rState.yt||{})};S.last={...S.last,...(rState.last||{})};
+  const lm=S.media;S.media={...(rState.media||{})};for(const id in lm)if(!S.media[id])S.media[id]=lm[id];
+  sy.snap.state=hash(JSON.stringify(rState))}
+ for(const r of rDays){const d=r.data||{};sy.snap.days[r.day]=hash(Object.keys(d).length?JSON.stringify(d):'{}');
+  if(Object.keys(d).length)S.log[r.day]=S.log[r.day]?mergeDay(d,S.log[r.day]):d;
+  if(!sy.lastPull||r.updated_at>sy.lastPull)sy.lastPull=r.updated_at}
+ if(st.data&&(!sy.lastPull||st.data.updated_at>sy.lastPull))sy.lastPull=st.data.updated_at;
+ // images on this phone that the account does not have yet go up; account images come down
+ for(const k of Object.keys(localStorage))if(k.startsWith('wtm-')){const id=k.slice(4);if(!(rState&&rState.media&&rState.media[id])){S.media[id]=S.media[id]||Date.now();sy.up[id]=1}else sy.have[id]=0}
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}saveSy()}
+async function pull(){
+ let q=sb.from('workout_days').select('day,data,updated_at');if(sy.lastPull)q=q.gt('updated_at',sy.lastPull);
+ const[st,dy]=await Promise.all([sb.from('workout_state').select('data,updated_at').maybeSingle(),q]);
+ if(st.error)throw st.error;if(dy.error)throw dy.error;let changed=false;
+ if(st.data&&st.data.data){const rh=hash(JSON.stringify(st.data.data));
+  if(rh!==sy.snap.state&&hState()===sy.snap.state){const r=st.data.data;S.ex=r.ex||S.ex;S.yt=r.yt||{};S.last=r.last||{};S.media=r.media||{};sy.snap.state=rh;changed=true}
+  if(!sy.lastPull||st.data.updated_at>sy.lastPull)sy.lastPull=st.data.updated_at}
+ for(const r of dy.data||[]){const d=r.data||{},rh=hash(Object.keys(d).length?JSON.stringify(d):'{}');
+  if(hDay(r.day)===(sy.snap.days[r.day]||hash('{}'))&&rh!==sy.snap.days[r.day]){if(Object.keys(d).length)S.log[r.day]=d;else delete S.log[r.day];sy.snap.days[r.day]=rh;changed=true}
+  if(!sy.lastPull||r.updated_at>sy.lastPull)sy.lastPull=r.updated_at}
+ if(changed){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+ // images: download versions this phone does not have, drop ones removed elsewhere
+ for(const[id,v]of Object.entries(S.media))if(sy.have[id]!==v&&!sy.up[id]){
+  const{data,error}=await sb.storage.from('exercise-media').download(user.id+'/'+id);
+  if(!error&&data){try{localStorage.setItem('wtm-'+id,await blobToDataUrl(data));sy.have[id]=v;changed=true}catch(e){}}}
+ for(const id of Object.keys(sy.have))if(!S.media[id]){try{localStorage.removeItem('wtm-'+id)}catch(e){}delete sy.have[id];changed=true}
+ saveSy();return changed}
+async function push(){
+ const sh=hState();
+ for(const id of Object.keys(sy.up)){const d=media(id);if(!d){delete sy.up[id];continue}
+  const{error}=await sb.storage.from('exercise-media').upload(user.id+'/'+id,await dataUrlToBlob(d),{upsert:true,contentType:d.slice(5,d.indexOf(';'))});
+  if(error)throw error;delete sy.up[id];sy.have[id]=S.media[id];saveSy()}
+ for(const id of Object.keys(sy.del)){await sb.storage.from('exercise-media').remove([user.id+'/'+id]);delete sy.del[id];delete sy.have[id];saveSy()}
+ if(sh!==sy.snap.state){const{error}=await sb.from('workout_state').upsert({user_id:user.id,data:stateData()});if(error)throw error;sy.snap.state=sh}
+ const rows=[],hs={};for(const k of new Set([...Object.keys(S.log),...Object.keys(sy.snap.days)])){const h=hDay(k);if(h!==sy.snap.days[k]&&!(h===hash('{}')&&sy.snap.days[k]===undefined)){rows.push({user_id:user.id,day:k,data:S.log[k]||{}});hs[k]=h}}
+ for(let i=0;i<rows.length;i+=200){const part=rows.slice(i,i+200);const{error}=await sb.from('workout_days').upsert(part);if(error)throw error;for(const r of part)sy.snap.days[r.day]=hs[r.day]}
+ saveSy()}
+/* redraw the page on screen without closing any open popup */
+function refreshView(){const h=location.hash.slice(1);
+ if(cur){if(!findEx(cur)){location.hash='';return}renderMedia();renderRecs();renderDone()}
+ else if(h==='history')renderHistory();else if(h.startsWith('day-'))renderDay(h.slice(4));else renderHome()}
+async function syncNow(full){if(!sb||!user)return;if(busy){again=true;return}busy=true;acctUI();
+ try{if(sy.uid!==user.id)await firstSync();const changed=await pull();await push();syncErr='';lastOk=Date.now();
+  if(changed)refreshView()}
+ catch(e){syncErr=navigator.onLine===false?'Offline, will sync when you are back online':(e&&e.message)||'Could not sync'}
+ busy=false;acctUI();if(again){again=false;syncNow(false)}}
+if(window.supabase&&SB_URL&&SB_KEY){
+ sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'workout-auth'}});
+ sb.auth.onAuthStateChange((ev,ses)=>{const was=user&&user.id;user=ses?ses.user:null;acctUI();if(user&&user.id!==was)setTimeout(()=>syncNow(true),0)});
+ addEventListener('online',()=>syncNow(false));
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastOk>20000)syncNow(false)});
+ setInterval(()=>{if(user&&Date.now()-lastOk>60000)syncNow(false)},30000)}
+$('#mAcct').onclick=()=>{hideSheets();acctUI();$('#acErr').hidden=true;openSheet($('#acctSheet'))};
+const acErr=m=>{const e=$('#acErr');e.textContent=m;e.hidden=!m};
+async function acDo(kind){const email=$('#acEmail').value.trim(),password=$('#acPass').value;
+ if(!/^\S+@\S+\.\S+$/.test(email))return acErr('Please type a valid email');
+ if(password.length<6)return acErr('Password must be at least 6 characters');
+ acErr('');const btn=kind==='up'?$('#acUp'):$('#acIn'),old=btn.textContent;btn.disabled=true;btn.textContent='Please wait…';
+ try{const r=kind==='up'?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
+  if(r.error)acErr(r.error.message);
+  else if(kind==='up'&&!r.data.session)acErr('Account created. Check your email to confirm it, then sign in.');
+  else{$('#acPass').value='';closeSheets();toast('Signed in, syncing your data')}}
+ catch(e){acErr('Could not reach the server. Check your internet.')}
+ btn.disabled=false;btn.textContent=old}
+$('#acForm').onsubmit=e=>{e.preventDefault();acDo('in')};
+$('#acUp').onclick=()=>acDo('up');
+$('#acNow').onclick=()=>syncNow(true);
+$('#acOut').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}sy={uid:null,lastPull:null,snap:{state:null,days:{}},have:{},up:{},del:{}};saveSy();syncErr='';lastOk=0;acctUI();toast('Signed out')};
+acctUI();
 
 /* ---------- sample data (marked demo, removable) ---------- */
 const hasDemo=()=>Object.values(S.log).some(L=>Object.values(L).some(x=>x.demo));

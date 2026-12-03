@@ -1,8 +1,8 @@
 // Offline support: app files are cached, so the app opens even without internet.
 // Bump VERSION whenever you change any file, so phones pick up the new version.
-const VERSION = 'workout-v14';
+const VERSION = 'workout-v15';
 const FILES = ['./', './index.html', './manifest.webmanifest',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './vendor/supabase.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
