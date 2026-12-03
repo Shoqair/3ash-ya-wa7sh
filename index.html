@@ -371,9 +371,8 @@ button.lastx{width:calc(100% - 24px);border:0;text-align:left;color:inherit}butt
       <div class="restw"><button class="act" id="restBtn"><span id="restIc" data-ic="timer"></span><b id="restLbl">Rest</b></button><button id="cancelRest" aria-label="Cancel rest" data-ic="x" hidden></button></div></div>
   </div>
   <div class="rpe"><span>Effort</span><div class="chips" id="rpeChips"></div></div>
-  <button class="lastx tgt" id="tgt" hidden></button>
   <button class="lastx" id="lastx"></button>
-  <div class="tools"><button id="wuBtn"><span data-ic="list"></span>Suggested sets</button><button id="ssBtn" hidden></button></div>
+  <div class="tools"><button id="ssBtn" hidden></button></div>
   <div class="notebox"><label for="exNote"><span data-ic="note"></span>Notes</label><textarea id="exNote" rows="1" placeholder="Seat height, grip, cues…"></textarea></div>
   <div class="rh"><h2>Records</h2><small>Swipe left to delete</small></div>
   <div id="recs"></div>
@@ -442,9 +441,6 @@ button.lastx{width:calc(100% - 24px);border:0;text-align:left;color:inherit}butt
 <div class="sheet" id="lastSheet"><div class="panel"><h4 id="lsTitle">Last time</h4>
   <div class="lsum" id="lsSum"></div><div id="lsList"></div>
   <p class="note" style="text-align:center">Tap a set to use its weight and reps.</p>
-  <div class="row"><button data-close>Close</button></div></div></div>
-<div class="sheet" id="wuSheet"><div class="panel"><h4>Suggested sets</h4><p class="note" id="wuNote" style="text-align:center;margin:-6px 0 10px"></p>
-  <div id="wuList"></div><p class="note" style="text-align:center" id="wuHint">Tap a set to put its weight, reps and type in the counters.</p>
   <div class="row"><button data-close>Close</button></div></div></div>
 <div class="sheet" id="mediaSheet"><div class="panel"><h4>Exercise image</h4>
   <button class="opt" id="mUp"><span data-ic="upload"></span>Upload GIF or image</button>
@@ -601,9 +597,8 @@ $('#list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList
 function openEx(id){cur=id;$('#exName').textContent=findEx(id).name;
  const ls=lastSession(id),L0=S.last[id]||{},ex0=findEx(id);
  inp={w:L0.w??(ls?ls.b.w:10),r:L0.r??(ls?ls.b.r:8),rest:ex0.rest||L0.rest||ST().rest,t:ST().defType,eff:null};
- const tg=target(id),doneToday=peek(id)&&peek(id).recs.some(r=>r.k==='set');if(tg&&!doneToday){inp.w=tg.w;inp.r=tg.r}
  renderInputs();renderMedia();renderRecs();renderDone();renderRpe();renderTools();$('#exNote').value=ex0.note||'';autoGrow();
- show('exPage');renderLastX();renderTarget();fitAll();tick();}
+ show('exPage');renderLastX();fitAll();tick();}
 function fit(el){el.style.fontSize='';let f=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth&&f>13){f-=1;el.style.fontSize=f+'px'}}
 const fitAll=()=>$$('.val b').forEach(fit);
 try{document.fonts.ready.then(fitAll)}catch(e){}
@@ -672,7 +667,7 @@ $('#addSet').onclick=()=>{const prev=bestBefore(cur,dkey()),rec={k:'set',w:inp.w
  const todayMax=Math.max(-1,...((peek(cur)||{recs:[]}).recs.filter(r=>r.k==='set').map(r=>r.w)));
  if(prev&&inp.w>Math.max(prev.w,todayMax))rec.pr=true;
  if(inp.eff)rec.eff=inp.eff;
- xl(cur).recs.push(rec);S.last[cur]={...inp};save();renderRecs(true);renderTarget();
+ xl(cur).recs.push(rec);S.last[cur]={...inp};save();renderRecs(true);
  const pe=findEx(cur).ss&&findEx(findEx(cur).ss);
  if(rec.pr){toast('New PR! '+fw(inp.w)+' '+U()+' × '+inp.r,pe&&!pe.hidden?()=>location.hash='ex-'+pe.id:null,pe?'Next: '+pe.name:null);$('#toast').classList.add('pr')}
  else if(pe&&!pe.hidden)toast('Superset: '+pe.name+' is next',()=>location.hash='ex-'+pe.id,'Go')};
@@ -1039,14 +1034,6 @@ function sessions(id){return Object.keys(S.log).sort().filter(k=>((S.log[k]||{})
 const dayE1=(id,k)=>Math.max(...S.log[k][id].recs.filter(r=>r.k==='set').map(r=>e1(r.w,r.r)));
 function stalled(id){const ks=sessions(id).filter(k=>k<dkey());if(ks.length<4)return false;const last=ks.slice(-3),before=ks.slice(0,-3);
  const prev=Math.max(...before.map(k=>dayE1(id,k)));return Math.max(...last.map(k=>dayE1(id,k)))<=prev+1e-9}
-function target(id){const l=lastSession(id);if(!l)return null;const ex=findEx(id),mn=ex.repMin||8,mx=ex.repMax||12;
- let st=((S.log[l.k]||{})[id]||{recs:[]}).recs.filter(r=>r.k==='set'&&r.t!=='Warm-up');if(!st.length)st=((S.log[l.k]||{})[id]).recs.filter(r=>r.k==='set');
- const top=Math.max(...st.map(r=>r.w)),minR=Math.min(...st.filter(r=>r.w===top).map(r=>r.r));
- if(minR>=mx)return{w:Math.round((top+ST().step)*100)/100,r:mn,up:true,why:`You reached the top of your rep range, so go a bit heavier.`};
- return{w:top,r:Math.min(mx,minR+1),up:false,why:`Aim for one more rep than last time (range ${mn} to ${mx}).`}}
-function renderTarget(){const b=$('#tgt'),t=target(cur),st=stalled(cur);b.hidden=!t&&!st;if(b.hidden)return;b.classList.toggle('stall',st);
- b.innerHTML=`<span class="ti">${ic(st?'alert':'target')}</span><span class="tc">${t?`<b>Target: ${fw(t.w)} ${U()} × ${t.r}</b><span>${esc(t.why)}</span>`:''}${st?`<b style="color:#b42323">No progress in your last 3 sessions</b><span>Try a lighter week, or change the rep range for a while.</span>`:''}</span>${t?'<span class="use">Use</span>':''}`}
-$('#tgt').onclick=()=>{const t=target(cur);if(!t)return;inp.w=t.w;inp.r=t.r;renderInputs();toast('Set to '+fw(t.w)+' '+U()+' × '+t.r)};
 // effort (RPE) for the next set
 /* effort of the set: chosen like the set type and kept until you change it */
 const EFF={Easy:'#22a447',Mid:'#d4a000',Hard:'#f97316',Tough:'#ef4444'};
@@ -1054,27 +1041,8 @@ const effOf=r=>r.eff||(r.rpe?(r.rpe<=6?'Easy':r.rpe<=8?'Mid':r.rpe<10?'Hard':'To
 const effTag=r=>{const e=effOf(r);return e?`<span class="eff" style="--ec:${EFF[e]}">${e}</span>`:''};
 function renderRpe(){$('#rpeChips').innerHTML=['Easy','Mid','Hard','Tough'].map(v=>`<button data-eff="${v}" class="${inp.eff===v?'on':''}" style="--ec:${EFF[v]}" aria-pressed="${inp.eff===v}">${v}</button>`).join('')}
 $('#rpeChips').addEventListener('click',e=>{const b=e.target.closest('[data-eff]');if(!b)return;inp.eff=inp.eff===b.dataset.eff?null:b.dataset.eff;renderRpe()});
-// suggested sets for today, built from the heaviest set last time
-function suggested(id){const l=lastSession(id),t=target(id);if(!l||!t)return null;const st=ST().step,rd=v=>Math.max(0,Math.round(v/st)*st);
- const recs=((S.log[l.k]||{})[id]||{recs:[]}).recs.filter(r=>r.k==='set'),cnt=k=>recs.filter(r=>r.t===k).length;
- const nW=Math.min(4,Math.max(1,cnt('Warm-up'))),nK=Math.max(1,cnt('Working')),nF=cnt('Failure'),out=[],reps=[10,6,4,3];
- // each type moves on from its own sets last time: all reps at the top of the range means more weight, otherwise one more rep
- const ex=findEx(id),mn=ex.repMin||8,mx=ex.repMax||12;
- const prog=k=>{const ss=recs.filter(r=>r.t===k);if(!ss.length)return{w:t.w,r:t.r};const top=Math.max(...ss.map(r=>r.w)),m=Math.min(...ss.filter(r=>r.w===top).map(r=>r.r));
-  return m>=mx?{w:Math.round((top+st)*100)/100,r:mn}:{w:top,r:Math.min(mx,m+1)}};
- const wk=prog('Working'),fl=prog('Failure');
- for(let i=0;i<nW;i++){const pc=nW===1?.6:.4+.4*i/(nW-1);out.push({w:rd(wk.w*pc),r:reps[Math.min(i,3)],t:'Warm-up'})}
- for(let i=0;i<nK;i++)out.push({w:wk.w,r:wk.r,t:'Working'});
- for(let i=0;i<nF;i++)out.push({w:fl.w,r:fl.r,t:'Failure'});
- return{top:l.b.w,out}}
-$('#wuBtn').onclick=()=>{const sg=suggested(cur);
- $('#wuNote').textContent=sg?`Based on your heaviest set last time: ${fw(sg.top)} ${U()}`:'Do this exercise once and suggestions will show here next time.';
- $('#wuHint').hidden=!sg;
- $('#wuList').innerHTML=sg?sg.out.map((x,i)=>`<button class="lset" data-w="${x.w}" data-r="${x.r}" data-t="${x.t}"><span class="n">${i+1}</span><span><b>${fw(x.w)}</b> ${U()} × <b>${x.r}</b></span><span class="badge ${x.t.toLowerCase()}">${x.t}</span></button>`).join(''):'';
- openSheet($('#wuSheet'))};
-$('#wuList').addEventListener('click',e=>{const b=e.target.closest('.lset');if(!b)return;inp.w=+b.dataset.w;inp.r=+b.dataset.r;inp.t=b.dataset.t;renderInputs();closeSheets();toast(inp.t+': '+fw(inp.w)+' '+U()+' × '+inp.r)});
 // superset button + notes
-function renderTools(){const e=findEx(cur),p=e.ss&&findEx(e.ss),b=$('#ssBtn');b.hidden=!(p&&!p.hidden);if(!b.hidden)b.innerHTML=ic('link')+'Superset: '+esc(p.name)}
+function renderTools(){const e=findEx(cur),p=e.ss&&findEx(e.ss),b=$('#ssBtn');b.hidden=!(p&&!p.hidden);b.parentNode.hidden=b.hidden;if(!b.hidden)b.innerHTML=ic('link')+'Superset: '+esc(p.name)}
 $('#ssBtn').onclick=()=>{const e=findEx(cur);if(e.ss)location.hash='ex-'+e.ss};
 let noteT=null;const autoGrow=()=>{const t=$('#exNote');t.style.height='auto';t.style.height=Math.min(200,t.scrollHeight+2)+'px'};
 $('#exNote').addEventListener('input',()=>{autoGrow();clearTimeout(noteT);const id=cur,v=$('#exNote').value;noteT=setTimeout(()=>{const e=findEx(id);if(!e)return;if(v.trim())e.note=v;else delete e.note;save()},600)});
