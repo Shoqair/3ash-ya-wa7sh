@@ -346,6 +346,8 @@ button.lastx{width:calc(100% - 24px);border:0;text-align:left;color:inherit}butt
 .swt{border:0;text-align:left;font:inherit;color:inherit;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .swt em{display:block;font:600 10px var(--b);color:var(--mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .swt.run{box-shadow:inset 0 0 0 2px var(--grn),var(--sh)}.swt.run span{color:var(--grnD)}.swt.run em{color:var(--grnD)}
+.frchk{display:flex;align-items:center;gap:10px;font:600 15px var(--b);padding:10px 12px;background:var(--soft);border-radius:12px}
+.frchk input{width:20px;height:20px;accent-color:#b42323}
 </style></head><body>
 <div class="app">
 <section id="home">
@@ -452,6 +454,12 @@ button.lastx{width:calc(100% - 24px);border:0;text-align:left;color:inherit}butt
   <p class="note" style="text-align:center;margin:-4px 0 12px">Resetting sets today's workout time back to zero.</p>
   <button class="opt danger" id="swReset"><span data-ic="reset"></span>Reset timer</button>
   <div class="row"><button data-close>Cancel</button></div></div></div>
+<div class="sheet" id="freshSheet"><div class="panel"><h4>Start fresh?</h4>
+  <p class="note" style="margin:0 0 10px">This deletes every workout you logged: sets, rests, records, workout times and the History. Today becomes day one.</p>
+  <p class="note" style="margin:0 0 12px"><b>Kept:</b> your days, exercises, images, video links, notes and settings.</p>
+  <label class="frchk"><input type="checkbox" id="frBody"> Also delete my body weight log</label>
+  <p class="note" style="margin:8px 0 0;color:#b42323">This can't be undone. If you're signed in, it is deleted from your account too.</p>
+  <div class="row"><button data-close>Cancel</button><button class="pri" id="frGo" style="background:#b42323">Delete history</button></div></div></div>
 <div class="sheet" id="mediaSheet"><div class="panel"><h4>Exercise image</h4>
   <button class="opt" id="mUp"><span data-ic="upload"></span>Upload GIF or image</button>
   <button class="opt danger" id="mDel"><span data-ic="trash"></span>Remove current image</button>
@@ -1127,6 +1135,10 @@ function renderBW(){const ks=Object.keys(S.body).sort(),now=bwNow(),k=dkey();
 $('#bw').addEventListener('click',e=>{if(e.target.id!=='bwSave')return;const v=parseFloat($('#bwIn').value);if(!(v>=20&&v<=400)){toast('Type a weight between 20 and 400');return}
  S.body[dkey()]=Math.round(v*10)/10;save();renderBW();toast('Body weight saved')});
 
+/* ---------- start fresh: wipe workout history, keep exercises, media, links, notes, settings ---------- */
+$('#frGo').onclick=()=>{S.log={};S.last={};S.sw={};S.timer=null;S.autoFor=null;S.restToday=null;S.deloadDismiss=null;
+ if($('#frBody').checked)S.body={};save();closeSheets();renderSettings();toast('History cleared. Today is day one.')};
+
 /* ---------- settings page ---------- */
 const swH=(key,on)=>`<button class="sw${on?' on':''}" role="switch" aria-checked="${on}" data-sw="${key}"></button>`;
 const chips=(key,opts,val)=>`<div class="chips" role="radiogroup">${opts.map(([v,l])=>`<button data-ch="${key}" data-v="${v}" class="${String(v)===String(val)?'on':''}" role="radio" aria-checked="${String(v)===String(val)}">${l}</button>`).join('')}</div>`;
@@ -1165,6 +1177,7 @@ function renderSettings(){const c=ST(),ds=DAYS();
  </div>
  <div class="sg"><h3>Data & account</h3>
   ${row('Export my workouts','Every set as a CSV file you can open in Excel',`<button class="sbtn" id="sExport">${ic('download')}Export</button>`)}
+  ${row('Start fresh','Delete all workout history and begin from today. Exercises, images, video links, notes and settings stay.',`<button class="sbtn red" id="sFresh">Start fresh</button>`)}
   ${row('Sample data',hasDemo()?'12 sample days are loaded':'Fill the last 12 days to try the app',`<button class="sbtn ghost" id="sDemo">${hasDemo()?'Remove':'Load'}</button>`)}
   ${user?row('Delete my online data','Deletes everything saved in your account online and signs you out. Data on this phone stays.',`<button class="sbtn red" id="sDelOnline">${delArm?'Tap to confirm':'Delete'}</button>`):''}
  </div><div style="height:20px"></div>`}
@@ -1178,6 +1191,7 @@ $('#setBody').addEventListener('click',async e=>{const t=e.target.closest('butto
   const id='d'+Date.now().toString(36);S.days.push({id,name:'Day '+(DAYS().length+1),color:col});S.ex[id]=[];save();renderSettings();
   const inp2=$(`.drow[data-id="${id}"] input`);if(inp2){inp2.focus();inp2.select()}return}
  if(t.id==='sExport'){exportCSV();return}
+ if(t.id==='sFresh'){$('#frBody').checked=false;openSheet($('#freshSheet'));return}
  if(t.id==='sDemo'){const had=hasDemo();had?clearDemo():loadDemo();renderSettings();toast(had?'Sample data removed':'Sample data loaded: last 12 days');return}
  if(t.id==='sDelOnline'){if(!delArm){delArm=1;renderSettings();setTimeout(()=>{delArm=0;if(location.hash==='#settings')renderSettings()},4000);return}
   delArm=0;t.disabled=true;t.textContent='Deleting…';try{await deleteOnline();toast('Online data deleted. You are signed out.')}catch(x){toast('Could not delete: '+((x&&x.message)||'check your internet'))}renderSettings();return}
