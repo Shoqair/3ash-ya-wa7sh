@@ -556,9 +556,19 @@ const e1=(w,r)=>r<=1?w:w*(1+r/30);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{queuePush()}catch(e){}};
 S.media=S.media||{};
 /* every image change goes through here so it can sync */
-function setMedia(id,data){try{if(data)localStorage.setItem('wtm-'+id,data);else localStorage.removeItem('wtm-'+id)}catch(e){return false}
+/* images live in IndexedDB (much more room than localStorage); a copy is kept in memory for quick drawing */
+const MC=new Map();let idbP=null;
+const idb=()=>idbP||(idbP=new Promise((ok,bad)=>{try{const r=indexedDB.open('workout-media',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)}catch(e){bad(e)}}));
+const idbDo=(mode,fn)=>idb().then(db=>new Promise((ok,bad)=>{const tx=db.transaction('m',mode),st=tx.objectStore('m'),res=fn(st);tx.oncomplete=()=>ok(res&&res.result);tx.onerror=tx.onabort=()=>bad(tx.error)}));
+const idbPut=(id,d)=>idbDo('readwrite',st=>st.put(d,id)),idbDel=id=>idbDo('readwrite',st=>st.delete(id));
+function storeMedia(id,data){if(data){MC.set(id,data);idbPut(id,data).catch(()=>toast('Could not store this image on the phone'))}else{MC.delete(id);idbDel(id).catch(()=>{})}}
+// load saved images, and move any old ones out of localStorage
+const mediaReady=idbDo('readonly',st=>st.getAllKeys()).then(async keys=>{for(const k of keys){const v=await idbDo('readonly',st=>st.get(k));if(v)MC.set(k,v)}
+ for(const k of Object.keys(localStorage))if(k.startsWith('wtm-')){const id=k.slice(4),v=localStorage.getItem(k);if(v&&!MC.has(id)){MC.set(id,v);await idbPut(id,v)}localStorage.removeItem(k)}
+}).catch(()=>{for(const k of Object.keys(localStorage))if(k.startsWith('wtm-'))MC.set(k.slice(4),localStorage.getItem(k))}).then(()=>{try{refreshView()}catch(e){}});
+function setMedia(id,data){storeMedia(id,data);
  if(data)S.media[id]=Date.now();else delete S.media[id];try{mediaChanged(id)}catch(e){}return true}
-const media=id=>{try{return localStorage.getItem('wtm-'+id)}catch(e){return null}};
+const media=id=>MC.get(id)||null;
 const today=()=>S.log[dkey()]||(S.log[dkey()]={});
 const xl=id=>today()[id]||(today()[id]={recs:[],done:false});
 const peek=id=>(S.log[dkey()]||{})[id];
@@ -728,7 +738,7 @@ setInterval(tick,250);
 /* ---------- add / edit / delete exercises ---------- */
 // shrink big photos so they fit in phone storage; GIFs are kept as they are so they still move
 function readImage(f){return new Promise((ok,bad)=>{
- if(f.type==='image/gif'||f.size<350e3){if(f.size>2.5e6)return bad('big');const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=bad;rd.readAsDataURL(f);return}
+ if(f.type==='image/gif'||f.size<350e3){if(f.size>5e6)return bad('big');const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=bad;rd.readAsDataURL(f);return}
  const url=URL.createObjectURL(f),im=new Image();im.onload=()=>{const m=720,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');
   c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',.85))};
  im.onerror=()=>{URL.revokeObjectURL(url);bad('read')};im.src=url})}
@@ -753,7 +763,7 @@ $('#efName').addEventListener('input',()=>$('#efErr').hidden=true);
 $('#efImg').onclick=$('#efPick').onclick=()=>$('#efFile').click();
 $('#efRm').onclick=()=>{ed.img=null;setEfImg(null)};
 $('#efFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
- try{ed.img=await readImage(f);setEfImg(ed.img)}catch(err){toast(err==='big'?'GIF is too big (max 2.5 MB)':'Could not read this image')}};
+ try{ed.img=await readImage(f);setEfImg(ed.img)}catch(err){toast(err==='big'?'GIF is too big (max 5 MB)':'Could not read this image')}};
 $('#efForm').onsubmit=e=>{e.preventDefault();const name=$('#efName').value.trim().replace(/\s+/g,' '),yt=$('#efYt').value.trim(),err=$('#efErr');
  if(!name){err.textContent='Please type a name';err.hidden=false;$('#efName').focus();return}
  if(visible(ed.type).some(x=>x.id!==ed.id&&x.name.toLowerCase()===name.toLowerCase())){err.textContent='This day already has an exercise with this name';err.hidden=false;return}
@@ -808,7 +818,7 @@ $('#gif').onclick=()=>{$('#mDel').hidden=!media(cur);openSheet($('#mediaSheet'))
 $('#mUp').onclick=()=>{closeSheets();$('#file').click()};
 $('#mDel').onclick=()=>{setMedia(cur,null);save();closeSheets();renderMedia();toast('Image removed')};
 $('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
- if(f.type==='image/gif'&&f.size>2.5e6){toast('GIF is too big (max 2.5 MB)');return}
+ if(f.type==='image/gif'&&f.size>5e6){toast('GIF is too big (max 5 MB)');return}
  readImage(f).then(d=>{if(setMedia(cur,d)){save();renderMedia();toast('Image saved')}else toast('Could not store this image')}).catch(()=>toast('Could not read this image'))};
 const isYt=v=>/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(v)&&!!ytId(v);
 /* link bar slides open from the link icon; open by default when there is no video yet */
@@ -1012,7 +1022,7 @@ async function firstSync(){
   if(!sy.lastPull||r.updated_at>sy.lastPull)sy.lastPull=r.updated_at}
  if(st.data&&(!sy.lastPull||st.data.updated_at>sy.lastPull))sy.lastPull=st.data.updated_at;
  // images on this phone that the account does not have yet go up; account images come down
- for(const k of Object.keys(localStorage))if(k.startsWith('wtm-')){const id=k.slice(4);if(!(rState&&rState.media&&rState.media[id])){S.media[id]=S.media[id]||Date.now();sy.up[id]=1}else sy.have[id]=0}
+ await mediaReady;for(const id of MC.keys()){if(!(rState&&rState.media&&rState.media[id])){S.media[id]=S.media[id]||Date.now();sy.up[id]=1}else sy.have[id]=0}
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}saveSy()}
 async function pull(){
  let q=sb.from('workout_days').select('day,data,updated_at');if(sy.lastPull)q=q.gt('updated_at',sy.lastPull);
@@ -1028,8 +1038,8 @@ async function pull(){
  // images: download versions this phone does not have, drop ones removed elsewhere
  for(const[id,v]of Object.entries(S.media))if(sy.have[id]!==v&&!sy.up[id]){
   const{data,error}=await sb.storage.from('exercise-media').download(user.id+'/'+id);
-  if(!error&&data){try{localStorage.setItem('wtm-'+id,await blobToDataUrl(data));sy.have[id]=v;changed=true}catch(e){}}}
- for(const id of Object.keys(sy.have))if(!S.media[id]){try{localStorage.removeItem('wtm-'+id)}catch(e){}delete sy.have[id];changed=true}
+  if(!error&&data){try{storeMedia(id,await blobToDataUrl(data));sy.have[id]=v;changed=true}catch(e){}}}
+ for(const id of Object.keys(sy.have))if(!S.media[id]){storeMedia(id,null);delete sy.have[id];changed=true}
  saveSy();return changed}
 async function push(){
  const sh=hState();
@@ -1046,7 +1056,7 @@ function refreshView(){const h=location.hash.slice(1);
  if(cur){if(!findEx(cur)){location.hash='';return}renderMedia();renderRecs();renderDone()}
  else if(h==='history')renderHistory();else if(h==='settings')renderSettings();else if(h.startsWith('day-'))renderDay(h.slice(4));else renderHome()}
 async function syncNow(full){if(!sb||!user)return;if(busy){again=true;return}busy=true;acctUI();
- try{if(sy.uid!==user.id)await firstSync();const changed=await pull();await push();syncErr='';lastOk=Date.now();
+ try{await mediaReady;if(sy.uid!==user.id)await firstSync();const changed=await pull();await push();syncErr='';lastOk=Date.now();
   if(changed)refreshView()}
  catch(e){syncErr=navigator.onLine===false?'Offline, will sync when you are back online':(e&&e.message)||'Could not sync'}
  busy=false;acctUI();if(again){again=false;syncNow(false)}}
