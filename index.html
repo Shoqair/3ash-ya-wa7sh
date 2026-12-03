@@ -230,6 +230,20 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .typechips button{flex:1;height:40px;border-radius:10px;border:0;background:var(--soft);font:700 16px var(--f);color:#475569}
 .typechips button.on{background:var(--acc);color:#111}
 .err{color:#b42323;font:600 13px var(--b);margin-top:4px}
+.vh{position:relative;margin-bottom:12px}.vh h4{margin:0;line-height:40px}
+.lkbtn{position:absolute;right:0;top:0;width:40px;height:40px;border:0;border-radius:12px;background:var(--soft);color:#334155;display:grid;place-items:center;transition:background .2s,color .2s}
+.lkbtn.on{background:#111;color:#fff}
+.lbar{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .3s ease,opacity .25s ease}
+.lbar.open{grid-template-rows:1fr;opacity:1}
+.lin{overflow:hidden;min-height:0}
+.lrow{display:flex;gap:8px;padding:2px 1px}
+.lrow input{flex:1;min-width:0;height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;background:#fff}
+.lrow input:focus{border-color:#111;outline:none}
+.pst{flex:none;height:48px;border:0;border-radius:12px;background:#111;color:#fff;padding:0 14px;display:flex;align-items:center;gap:6px;font:700 15px var(--b)}
+.pst svg.i{width:17px;height:17px}
+.lfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;font:500 12px var(--b);color:var(--mute);padding:6px 2px 2px}
+.lfoot .lnk{font-size:13px;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.lbar{transition:none}}
 </style></head><body>
 <div class="app">
 <section id="home">
@@ -302,10 +316,12 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <button class="opt" id="mUp"><span data-ic="upload"></span>Upload GIF or image</button>
   <button class="opt danger" id="mDel"><span data-ic="trash"></span>Remove current image</button>
   <div class="row"><button data-close>Cancel</button></div></div></div>
-<div class="sheet" id="video"><div class="panel"><h4>Watch how</h4>
+<div class="sheet" id="video"><div class="panel"><div class="vh"><h4>Watch how</h4><button class="lkbtn" id="lkBtn" aria-label="Video link" aria-expanded="false" data-ic="link"></button></div>
   <div class="vframe" id="vFrame" hidden></div>
-  <input id="ytIn" type="url" placeholder="Paste a YouTube link for this exercise">
-  <p class="note">The link is saved for this exercise.</p>
+  <div class="lbar" id="lbar"><div class="lin">
+    <div class="lrow"><input id="ytIn" type="url" placeholder="YouTube link" autocomplete="off"><button class="pst" id="pasteBtn"><span data-ic="clip"></span>Paste</button></div>
+    <div class="lfoot"><span>Paste adds your copied link and saves it.</span><button class="lnk red" id="ytDel">Remove video</button></div>
+  </div></div>
   <div class="row"><button data-close>Close</button><button class="pri" id="ytSave">Save link</button></div></div></div>
 <div class="drawer" id="drawer"><nav><h4>Menu</h4>
   <button id="mHist"><span data-ic="history"></span>Workout history</button>
@@ -347,6 +363,8 @@ const P={
  history:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
  book:'<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
  sliders:'<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',
+ link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+ clip:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
  reset:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
  check:'<path d="M20 6 9 17l-5-5"/>'
 };
@@ -572,13 +590,24 @@ $('#mDel').onclick=()=>{try{localStorage.removeItem('wtm-'+cur)}catch(e){}closeS
 $('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  if(f.size>2.5e6){toast('Image is too big (max 2.5 MB)');return}
  const rd=new FileReader();rd.onload=()=>{try{localStorage.setItem('wtm-'+cur,rd.result);renderMedia();toast('Image saved')}catch(err){toast('Could not store this image')}};rd.readAsDataURL(f)};
-function openVideo(){const u=S.yt[cur]||'',id=ytId(u),f=$('#vFrame');$('#ytIn').value=u;f.hidden=!id;
- f.innerHTML=id?`<iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Exercise video"></iframe>`:'';
- $('#video').classList.add('open')}
+const isYt=v=>/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(v)&&!!ytId(v);
+/* link bar slides open from the link icon; open by default when there is no video yet */
+function setBar(open,focus){$('#lbar').classList.toggle('open',open);const b=$('#lkBtn');b.classList.toggle('on',open);b.setAttribute('aria-expanded',open);
+ $('#ytSave').hidden=!open;if(open&&focus)setTimeout(()=>$('#ytIn').focus(),280)}
+function openVideo(){const u=S.yt[cur]||'',id=ytId(u),f=$('#vFrame');$('#ytIn').value=u;f.hidden=!id;$('#ytDel').hidden=!u;
+ if(!f.querySelector('iframe')||!id||!f.innerHTML.includes(id))f.innerHTML=id?`<iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Exercise video"></iframe>`:'';
+ setBar(!id,false);$('#video').classList.add('open')}
+function saveLink(v){if(v&&!isYt(v)){toast('Paste a valid YouTube video link');return false}
+ if(v)S.yt[cur]=v;else delete S.yt[cur];save();openVideo();renderMedia();toast(v?'Video link saved':'Video link removed');return true}
 $('#watch').onclick=openVideo;
-$('#ytSave').onclick=()=>{const v=$('#ytIn').value.trim();
- if(v&&(!/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(v)||!ytId(v))){toast('Paste a valid YouTube video link');return}
- if(v)S.yt[cur]=v;else delete S.yt[cur];save();openVideo();renderMedia();toast(v?'Video link saved':'Video link removed')};
+$('#lkBtn').onclick=()=>setBar(!$('#lbar').classList.contains('open'),true);
+$('#ytSave').onclick=()=>saveLink($('#ytIn').value.trim());
+$('#ytIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveLink($('#ytIn').value.trim())}});
+$('#ytDel').onclick=()=>saveLink('');
+$('#pasteBtn').onclick=async()=>{let t='';
+ try{t=((await navigator.clipboard.readText())||'').trim()}catch(e){$('#ytIn').focus();toast('Press and hold the box, then tap Paste');return}
+ if(!t){toast('Nothing copied yet');return}
+ $('#ytIn').value=t;if(isYt(t))saveLink(t);else toast('The copied text is not a YouTube link')};
 const closeSheets=()=>{$$('.sheet,.drawer').forEach(s=>s.classList.remove('open'));$('#vFrame').innerHTML=''};
 $$('.sheet,.drawer').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))closeSheets()}));
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets()});
