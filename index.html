@@ -709,7 +709,7 @@ function celebrate(id){const e=findEx(id),L=peek(id)||{recs:[]},sets=L.recs.filt
    ${prs?`<span class="cpr">${ic('trophy')}${prs} new PR${prs>1?'s':''}</span>`:''}<small>Tap anywhere to continue</small></div>`;
  document.body.appendChild(o);try{if(ST().vib)navigator.vibrate&&navigator.vibrate([40,60,40])}catch(x){}
  const done=()=>{clearTimeout(celeT);if(!o.isConnected)return;o.remove();if(cur===id){if(prevRoute==='')history.back();else location.hash=''}};
- o.addEventListener('click',done);celeT=setTimeout(done,all?2000:1300)}
+ o.addEventListener('click',done);celeT=setTimeout(done,all?2000:1000)}
 $('#gif').onclick=()=>{$('#mDel').hidden=!media(cur);openSheet($('#mediaSheet'))};
 $('#mUp').onclick=()=>{closeSheets();$('#file').click()};
 $('#mDel').onclick=()=>{setMedia(cur,null);save();closeSheets();renderMedia();toast('Image removed')};
