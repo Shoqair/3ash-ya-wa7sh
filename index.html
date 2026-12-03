@@ -615,7 +615,7 @@ function renderMedia(){const m=media(cur);
 function best(id){let b=null;for(const[day,L]of Object.entries(S.log)){const x=L[id];if(!x)continue;
   for(const r of x.recs)if(r.k==='set'&&r.w>0&&(!b||r.w>b.w||(r.w===b.w&&r.r>b.r)))b={w:r.w,r:r.r,day}}return b}
 function bestBefore(id,k){let b=null;for(const[day,L]of Object.entries(S.log)){if(day>=k)continue;const x=L[id];if(!x)continue;
-  for(const r of x.recs)if(r.k==='set'&&(!b||r.w>b.w))b={w:r.w,r:r.r,day}}return b}
+  for(const r of x.recs)if(r.k==='set'&&(!b||r.w>b.w||(r.w===b.w&&r.r>b.r)))b={w:r.w,r:r.r,day}}return b}
 function renderPR(){const b=best(cur),el=$('#pr');
  if(!b){el.innerHTML=`<div class="h">${ic('trophy')}Best</div><div class="none">No record yet. Your heaviest set will show here.</div>`;return}
  const[y,m,d]=b.day.split('-').map(Number),dt=new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
@@ -666,8 +666,9 @@ $$('[data-wheel]').forEach(b=>b.onclick=()=>{const k=b.dataset.wheel;
 
 /* add set */
 $('#addSet').onclick=()=>{const prev=bestBefore(cur,dkey()),rec={k:'set',w:inp.w,r:inp.r,t:inp.t,ts:Date.now()};
- const todayMax=Math.max(-1,...((peek(cur)||{recs:[]}).recs.filter(r=>r.k==='set').map(r=>r.w)));
- if(prev&&inp.w>Math.max(prev.w,todayMax))rec.pr=true;
+ // a record is a heavier weight, or more reps at the same top weight, than every set before it
+ if(prev){let bw=prev.w,br=prev.r;for(const r of(peek(cur)||{recs:[]}).recs)if(r.k==='set'&&(r.w>bw||(r.w===bw&&r.r>br))){bw=r.w;br=r.r}
+  if(inp.w>bw||(inp.w===bw&&inp.r>br))rec.pr=true}
  if(inp.eff)rec.eff=inp.eff;
  xl(cur).recs.push(rec);S.last[cur]={...inp};save();renderRecs(true);
  const pe=findEx(cur).ss&&findEx(findEx(cur).ss);
@@ -1164,7 +1165,7 @@ function loadDemo(){const today=dkey(),plan=[...DAYS().slice(0,3).map(d=>d.id),n
   visible(t).forEach((e,j)=>{if(L[e.id])return;const base=((BASE[t]||[30,25,20,15])[j]??20)+round*2.5,recs=[];
    [[base*.5,10,'Warm-up'],[base,8,'Working'],[base,7,'Working'],[base+2.5,5,'Failure']].forEach(([w,r,tt],si)=>{
     w=Math.round(w*2)/2;const rec={k:'set',w,r,t:tt,ts,demo:true};
-    const before=Math.max(prevMax[e.id]??-1,dayMax[e.id]??-1);if(prevMax[e.id]!==undefined&&w>before)rec.pr=true;
+    const before=Math.max(prevMax[e.id]??-1,dayMax[e.id]??-1);if(prevMax[e.id]!==undefined&&w>before)rec.pr=true;/* sample data: weight records only */
     dayMax[e.id]=Math.max(dayMax[e.id]??-1,w);recs.push(rec);ts+=60e3;
     if(si<3){ts+=90e3;recs.push({k:'rest',s:90,ts,demo:true});ts+=30e3}});
    L[e.id]={recs,done:true,demo:true};ts+=4*60e3});
