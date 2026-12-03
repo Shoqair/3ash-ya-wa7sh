@@ -342,6 +342,9 @@ button.lastx{width:calc(100% - 24px);border:0;text-align:left;color:inherit}butt
 .mchips{display:flex;flex-wrap:wrap;gap:6px}.mchips button{height:34px;padding:0 10px;border:0;border-radius:9px;background:var(--soft);font:600 13px var(--b);color:#475569}
 .mchips button.on{background:#111;color:#fff}
 .two{display:flex;gap:8px;align-items:center}.two .sel{flex:1}
+.swt{border:0;text-align:left;font:inherit;color:inherit;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.swt em{display:block;font:600 10px var(--b);color:var(--mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swt.run{box-shadow:inset 0 0 0 2px var(--grn),var(--sh)}.swt.run span{color:var(--grnD)}.swt.run em{color:var(--grnD)}
 </style></head><body>
 <div class="app">
 <section id="home">
@@ -444,6 +447,10 @@ button.lastx{width:calc(100% - 24px);border:0;text-align:left;color:inherit}butt
   <div class="lsum" id="lsSum"></div><div id="lsList"></div>
   <p class="note" style="text-align:center">Tap a set to use its weight and reps.</p>
   <div class="row"><button data-close>Close</button></div></div></div>
+<div class="sheet" id="swSheet"><div class="panel"><h4>Workout timer</h4>
+  <p class="note" style="text-align:center;margin:-4px 0 12px">Resetting sets today's workout time back to zero.</p>
+  <button class="opt danger" id="swReset"><span data-ic="reset"></span>Reset timer</button>
+  <div class="row"><button data-close>Cancel</button></div></div></div>
 <div class="sheet" id="mediaSheet"><div class="panel"><h4>Exercise image</h4>
   <button class="opt" id="mUp"><span data-ic="upload"></span>Upload GIF or image</button>
   <button class="opt danger" id="mDel"><span data-ic="trash"></span>Remove current image</button>
@@ -508,6 +515,7 @@ const P={
  flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
  note:'<path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><path d="M15 3v6h6"/>',
  list:'<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
+ pause:'<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
  reset:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
  check:'<path d="M20 6 9 17l-5-5"/>'
 };
@@ -836,7 +844,11 @@ const rotation=()=>{const r=[];for(const d of DAYS()){r.push(d.id);if(d.rest)r.p
 const setsOf=k=>{const out=[];const L=S.log[k]||{};for(const[id,x]of Object.entries(L))for(const r of x.recs)if(r.k==='set')out.push({id,r});return out};
 const activeKeys=()=>Object.keys(S.log).filter(k=>setsOf(k).length).sort();
 function dayType(k){const c={};for(const{id}of setsOf(k)){const t=exType(id);c[t]=(c[t]||0)+1}let b=null;for(const t in c)if(!b||c[t]>c[b])b=t;return b}
-function dayDur(k,live){const ts=[];for(const x of Object.values(S.log[k]||{}))for(const r of x.recs)if(r.ts)ts.push(r.ts);
+/* workout time: the stopwatch on the Time tile when it was used that day, otherwise first-to-last record */
+S.sw=S.sw||{};
+const swTotal=k=>{const w=S.sw[k];return w?w.acc+(w.start?Date.now()-w.start:0):0};
+function dayDur(k,live){const w=S.sw[k];if(w&&(w.acc||w.start))return swTotal(k);return actDur(k,live)}
+function actDur(k,live){const ts=[];for(const x of Object.values(S.log[k]||{}))for(const r of x.recs)if(r.ts)ts.push(r.ts);
  if(!ts.length)return 0;const a=Math.min(...ts);let z=Math.max(...ts);if(live&&Date.now()-z<60*60e3)z=Date.now();return z-a}
 const pl=(n,w)=>n+' '+w+(n===1?'':'s');
 const fdur=ms=>{const m=Math.round(ms/60000);return m<60?m+'m':Math.floor(m/60)+'h '+pad(m%60)+'m'};
@@ -866,8 +878,26 @@ $('#lastx').onclick=()=>{const l=lastSession(cur);if(!l)return;const recs=((S.lo
  openSheet($('#lastSheet'))};
 $('#lsList').addEventListener('click',e=>{const b=e.target.closest('.lset');if(!b)return;inp.w=+b.dataset.w;inp.r=+b.dataset.r;renderInputs();closeSheets();toast('Set to '+fw(inp.w)+' '+U()+' × '+inp.r)});
 const tile=(icn,label,val,extra)=>`<div class="tile"><span>${ic(icn)}${label}</span><b>${val}</b>${extra||''}</div>`;
-function renderSum(){const k=dkey(),s=dayStats(k),d=dayDur(k,true);
- $('#sum').innerHTML=tile('timer','Time',d?fdur(d):'0m')+tile('repeat','Sets',s.sets)+tile('trend','Volume',s.vol?fvol(s.vol):'0')}
+const fclock=ms=>{const t=Math.floor(ms/1000),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return(h?h+':'+pad(m):m)+':'+pad(x)};
+function renderSum(){const k=dkey(),s=dayStats(k),w=S.sw[k],run=!!(w&&w.start),tot=swTotal(k);
+ $('#sum').innerHTML=`<button class="tile swt${run?' run':''}" id="swTile" aria-label="${run?'Stop the workout timer':'Start the workout timer'}"><span>${ic(run?'pause':'timer')}Time</span><b id="swVal">${tot?fclock(tot):'0:00'}</b><em>${run?'Tap to stop':tot?'Tap to resume':'Tap to start'}</em></button>`
+  +tile('repeat','Sets',s.sets)+tile('trend','Volume',s.vol?fvol(s.vol):'0')}
+/* stopwatch: tap to start or stop, a reminder every 15 minutes, press and hold to reset */
+let swQ=-1,swPT=null,swHeld=false;
+const swQuarter=()=>Math.floor(swTotal(dkey())/900000);
+function swToggle(){const k=dkey(),w=S.sw[k]||(S.sw[k]={acc:0,start:null});
+ if(w.start){w.acc+=Date.now()-w.start;w.start=null;toast('Workout time: '+fclock(w.acc))}
+ else{w.start=Date.now();swQ=swQuarter();try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}}
+ save();renderSum()}
+$('#sum').addEventListener('click',e=>{if(!e.target.closest('#swTile'))return;if(swHeld){swHeld=false;return}swToggle()});
+$('#sum').addEventListener('pointerdown',e=>{if(!e.target.closest('#swTile'))return;clearTimeout(swPT);swPT=setTimeout(()=>{swHeld=true;setTimeout(()=>swHeld=false,700);try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}openSheet($('#swSheet'))},550)});
+['pointerup','pointerleave','pointercancel'].forEach(t=>$('#sum').addEventListener(t,()=>clearTimeout(swPT)));
+$('#sum').addEventListener('contextmenu',e=>{if(e.target.closest('#swTile'))e.preventDefault()});
+$('#swReset').onclick=()=>{delete S.sw[dkey()];swQ=-1;save();closeSheets();renderSum();toast('Workout timer reset')};
+function swTick(){const k=dkey(),w=S.sw[k];if(!w||!w.start)return;const v=$('#swVal');if(v&&!$('#home').hidden)v.textContent=fclock(swTotal(k));
+ const q=swQuarter();if(swQ<0)swQ=q;if(q>swQ){swQ=q;beep();toast(q*15+' minutes of training')}}
+setInterval(swTick,500);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')swQ=swQuarter()});
 function autoDay(){const k=dkey();if(S.autoFor===k)return;S.autoFor=k;S.restToday=null;
  const t=dayType(k);if(t&&dayOf(t)&&!dayOf(t).hidden){S.day=t;save();return}
  const prev=activeKeys().filter(x=>x<k).pop(),rot=rotation();
@@ -950,7 +980,7 @@ if(!sy)sy={uid:null,lastPull:null,snap:{state:null,days:{}},have:{},up:{},del:{}
 const saveSy=()=>{try{localStorage.setItem(SKEY,JSON.stringify(sy))}catch(e){}};
 const hash=str=>{let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
-const stateData=()=>({ex:S.ex,yt:S.yt,last:S.last,media:S.media,days:S.days,settings:S.settings,body:S.body});
+const stateData=()=>({ex:S.ex,yt:S.yt,last:S.last,media:S.media,days:S.days,settings:S.settings,body:S.body,sw:S.sw});
 const hState=()=>hash(JSON.stringify(stateData()));
 const hDay=k=>{const d=S.log[k];return hash(d&&Object.keys(d).length?JSON.stringify(d):'{}')};
 function queuePush(){if(!user)return;clearTimeout(pushT);pushT=setTimeout(()=>syncNow(false),1500)}
@@ -971,7 +1001,7 @@ async function firstSync(){
  sy={uid:user.id,lastPull:null,snap:{state:null,days:{}},have:{},up:{},del:{}};
  if(rState){// merge: account data wins, keep exercises that only exist on this phone
   for(const t of Object.keys({...S.ex,...rState.ex})){const r=(rState.ex||{})[t]||[],l=S.ex[t]||[];rState.ex=rState.ex||{};rState.ex[t]=[...r,...l.filter(e=>!r.some(x=>x.id===e.id))]}
-  S.ex=rState.ex;S.yt={...S.yt,...(rState.yt||{})};if(rState.days)S.days=rState.days;S.body={...S.body,...(rState.body||{})};if(rState.settings)S.settings={...SET_DEF,...rState.settings};fixDays();S.last={...S.last,...(rState.last||{})};
+  S.ex=rState.ex;S.yt={...S.yt,...(rState.yt||{})};if(rState.days)S.days=rState.days;S.body={...S.body,...(rState.body||{})};S.sw={...(rState.sw||{}),...S.sw};if(rState.settings)S.settings={...SET_DEF,...rState.settings};fixDays();S.last={...S.last,...(rState.last||{})};
   const lm=S.media;S.media={...(rState.media||{})};for(const id in lm)if(!S.media[id])S.media[id]=lm[id];
   sy.snap.state=hash(JSON.stringify(rState))}
  for(const r of rDays){const d=r.data||{};sy.snap.days[r.day]=hash(Object.keys(d).length?JSON.stringify(d):'{}');
@@ -986,7 +1016,7 @@ async function pull(){
  const[st,dy]=await Promise.all([sb.from('workout_state').select('data,updated_at').maybeSingle(),q]);
  if(st.error)throw st.error;if(dy.error)throw dy.error;let changed=false;
  if(st.data&&st.data.data){const rh=hash(JSON.stringify(st.data.data));
-  if(rh!==sy.snap.state&&hState()===sy.snap.state){const r=st.data.data;S.ex=r.ex||S.ex;S.yt=r.yt||{};S.last=r.last||{};S.media=r.media||{};if(r.days)S.days=r.days;S.body=r.body||{};if(r.settings)S.settings={...SET_DEF,...r.settings};fixDays();sy.snap.state=rh;changed=true}
+  if(rh!==sy.snap.state&&hState()===sy.snap.state){const r=st.data.data;S.ex=r.ex||S.ex;S.yt=r.yt||{};S.last=r.last||{};S.media=r.media||{};if(r.days)S.days=r.days;S.body=r.body||{};S.sw=r.sw||{};if(r.settings)S.settings={...SET_DEF,...r.settings};fixDays();sy.snap.state=rh;changed=true}
   if(!sy.lastPull||st.data.updated_at>sy.lastPull)sy.lastPull=st.data.updated_at}
  for(const r of dy.data||[]){const d=r.data||{},rh=hash(Object.keys(d).length?JSON.stringify(d):'{}');
   if(hDay(r.day)===(sy.snap.days[r.day]||hash('{}'))&&rh!==sy.snap.days[r.day]){if(Object.keys(d).length)S.log[r.day]=d;else delete S.log[r.day];sy.snap.days[r.day]=rh;changed=true}
