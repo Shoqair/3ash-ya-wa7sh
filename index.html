@@ -30,7 +30,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);overflow-x:auto;scrollbar-width:none;gap:4px;background:#e3e6ea;border-radius:14px;padding:4px;margin:16px 14px 0}
 .seg.many{grid-auto-columns:minmax(84px,1fr)}.seg::-webkit-scrollbar{display:none}
 .tab{height:46px;white-space:nowrap;padding:0 8px;border:0;background:none;border-radius:11px;font:700 20px var(--f);color:#475569;transition:background .2s,color .2s}
-.tab.on{background:var(--acc);color:#111;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.tab{color:var(--dc,#475569)}
+.tab.on{background:var(--dc,var(--acc));color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .prog{margin:18px 16px 4px}
 .prog div{display:flex;justify-content:space-between;font:600 14px var(--b);color:var(--mute);margin-bottom:6px}
 .prog b{color:var(--ink)}
@@ -518,7 +519,7 @@ const visible=t=>(S.ex[t]||[]).filter(e=>!e.hidden);
 function renderHome(){
  autoDay();renderSum();
  const ds=DAYS(),sg=$('#seg');sg.classList.toggle('many',ds.length>4);
- sg.innerHTML=ds.map(d=>`<button class="tab${d.id===S.day?' on':''}" data-day="${esc(d.id)}" role="tab" aria-selected="${d.id===S.day}">${esc(d.name)}</button>`).join('');
+ sg.innerHTML=ds.map(d=>`<button class="tab${d.id===S.day?' on':''}" style="--dc:${esc(d.color)}" data-day="${esc(d.id)}" role="tab" aria-selected="${d.id===S.day}">${esc(d.name)}</button>`).join('');
  const rb=$('#restban'),restNow=S.restToday===dkey()&&!dayStats(dkey()).sets;rb.hidden=!restNow;
  if(restNow)rb.innerHTML=ic('moon')+'<span>Rest day today in your plan. If you still want to train, pick a day above.</span>';
  const list=visible(S.day);let done=0;
