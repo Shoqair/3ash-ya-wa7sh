@@ -1024,7 +1024,7 @@ async function firstSync(){
   for(const t of Object.keys({...S.ex,...rState.ex})){const r=(rState.ex||{})[t]||[],l=S.ex[t]||[];rState.ex=rState.ex||{};rState.ex[t]=[...r,...l.filter(e=>!r.some(x=>x.id===e.id))]}
   S.ex=rState.ex;S.yt={...S.yt,...(rState.yt||{})};if(rState.days)S.days=rState.days;S.body={...S.body,...(rState.body||{})};S.sw={...(rState.sw||{}),...S.sw};if(rState.settings)S.settings={...SET_DEF,...rState.settings};fixDays();S.last={...S.last,...(rState.last||{})};
   const lm=S.media;S.media={...(rState.media||{})};for(const id in lm)if(!S.media[id])S.media[id]=lm[id];
-  sy.snap.state=hash(JSON.stringify(rState))}
+  sy.snap.state=hash(JSON.stringify(rState));sy.base=clone(rState)}
  for(const r of rDays){const d=r.data||{};sy.snap.days[r.day]=hash(Object.keys(d).length?JSON.stringify(d):'{}');
   if(Object.keys(d).length)S.log[r.day]=S.log[r.day]?mergeDay(d,S.log[r.day]):d;
   if(!sy.lastPull||r.updated_at>sy.lastPull)sy.lastPull=r.updated_at}
@@ -1032,12 +1032,42 @@ async function firstSync(){
  // images on this phone that the account does not have yet go up; account images come down
  await mediaReady;for(const id of MC.keys()){if(!(rState&&rState.media&&rState.media[id])){S.media[id]=S.media[id]||Date.now();sy.up[id]=1}else sy.have[id]=0}
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}saveSy()}
+/* merge two edited copies of the account state against the last synced copy:
+   whatever changed on only one side is kept; when both changed the same thing, this phone wins */
+const J=x=>JSON.stringify(x);
+function merge3(b,l,r){if(J(l)===J(b))return r;if(J(r)===J(b))return l;
+ if(Array.isArray(l)&&Array.isArray(r)&&[...l,...r].every(x=>x&&typeof x==='object'&&'id'in x)){
+  const bm=new Map((Array.isArray(b)?b:[]).map(x=>[x.id,x])),lm=new Map(l.map(x=>[x.id,x])),rm=new Map(r.map(x=>[x.id,x])),out=[];
+  for(const id of[...new Set([...r.map(x=>x.id),...l.map(x=>x.id)])]){const B=bm.get(id),L=lm.get(id),R=rm.get(id);
+   if(L&&R)out.push(merge3(B,L,R));else if(L){if(!B||J(L)!==J(B))out.push(L)}else if(R){if(!B||J(R)!==J(B))out.push(R)}}
+  return out}
+ if(l&&r&&typeof l==='object'&&typeof r==='object'&&!Array.isArray(l)&&!Array.isArray(r)){const o={},bb=b&&typeof b==='object'?b:{};
+  for(const k of new Set([...Object.keys(l),...Object.keys(r)])){const v=merge3(bb[k],l[k],r[k]);if(v!==undefined)o[k]=v}return o}
+ return l}
+function applyState(r){S.ex=r.ex||S.ex;S.yt=r.yt||{};S.last=r.last||{};S.media=r.media||{};if(r.days)S.days=r.days;S.body=r.body||{};S.sw=r.sw||{};if(r.settings)S.settings={...SET_DEF,...r.settings};fixDays()}
+const clone=x=>JSON.parse(J(x));
+// image files are stored per version (id@version) so a phone can never pick up an old cached copy
+const mpath=(id,v)=>user.id+'/'+id+'@'+v;
+async function oldFiles(id,keep){const l=await sb.storage.from('exercise-media').list(user.id,{limit:100,search:id});
+ return(l.data||[]).map(f=>f.name).filter(n=>(n===id||n.startsWith(id+'@'))&&n!==keep).map(n=>user.id+'/'+n)}
+async function fetchMedia(id,v){let{data,error}=await sb.storage.from('exercise-media').download(id.includes('/')?id:mpath(id,v));
+ if(!error&&data)return data;
+ // images uploaded before versioning: fetch fresh, never from the browser cache
+ const sg=await sb.storage.from('exercise-media').createSignedUrl(user.id+'/'+id,60);if(sg.error||!sg.data)return null;
+ const res=await fetch(sg.data.signedUrl+'&v='+v,{cache:'no-store'});return res.ok?await res.blob():null}
 async function pull(){
+ if(sy.mv!==2){sy.have={};sy.mv=2}
  let q=sb.from('workout_days').select('day,data,updated_at');if(sy.lastPull)q=q.gt('updated_at',sy.lastPull);
  const[st,dy]=await Promise.all([sb.from('workout_state').select('data,updated_at').maybeSingle(),q]);
  if(st.error)throw st.error;if(dy.error)throw dy.error;let changed=false;
  if(st.data&&st.data.data){const rh=hash(JSON.stringify(st.data.data));
-  if(rh!==sy.snap.state&&hState()===sy.snap.state){const r=st.data.data;S.ex=r.ex||S.ex;S.yt=r.yt||{};S.last=r.last||{};S.media=r.media||{};if(r.days)S.days=r.days;S.body=r.body||{};S.sw=r.sw||{};if(r.settings)S.settings={...SET_DEF,...r.settings};fixDays();sy.snap.state=rh;changed=true}
+  if(rh!==sy.snap.state){const r=st.data.data;
+   if(hState()===sy.snap.state)applyState(clone(r));
+   else{// both sides changed: merge, and for each image keep the newest version
+    const loc=stateData(),m=merge3(sy.base||r,clone(loc),clone(r)),mm=m.media||{};
+    for(const id of Object.keys(mm)){const a=(loc.media||{})[id],b=(r.media||{})[id];if(a&&b)mm[id]=Math.max(a,b)}
+    m.media=mm;applyState(m)}
+   sy.snap.state=rh;sy.base=clone(r);changed=true}
   if(!sy.lastPull||st.data.updated_at>sy.lastPull)sy.lastPull=st.data.updated_at}
  for(const r of dy.data||[]){const d=r.data||{},rh=hash(Object.keys(d).length?JSON.stringify(d):'{}');
   if(hDay(r.day)===(sy.snap.days[r.day]||hash('{}'))&&rh!==sy.snap.days[r.day]){if(Object.keys(d).length)S.log[r.day]=d;else delete S.log[r.day];sy.snap.days[r.day]=rh;changed=true}
@@ -1045,17 +1075,18 @@ async function pull(){
  if(changed){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
  // images: download versions this phone does not have, drop ones removed elsewhere
  for(const[id,v]of Object.entries(S.media))if(sy.have[id]!==v&&!sy.up[id]){
-  const{data,error}=await sb.storage.from('exercise-media').download(user.id+'/'+id);
-  if(!error&&data){try{storeMedia(id,await blobToDataUrl(data));sy.have[id]=v;changed=true}catch(e){}}}
+  const data=await fetchMedia(id,v);
+  if(data){try{storeMedia(id,await blobToDataUrl(data));sy.have[id]=v;changed=true}catch(e){}}}
  for(const id of Object.keys(sy.have))if(!S.media[id]){storeMedia(id,null);delete sy.have[id];changed=true}
  saveSy();return changed}
 async function push(){
  const sh=hState();
  for(const id of Object.keys(sy.up)){const d=media(id);if(!d){delete sy.up[id];continue}
-  const{error}=await sb.storage.from('exercise-media').upload(user.id+'/'+id,await dataUrlToBlob(d),{upsert:true,contentType:d.slice(5,d.indexOf(';'))});
-  if(error)throw error;delete sy.up[id];sy.have[id]=S.media[id];saveSy()}
- for(const id of Object.keys(sy.del)){await sb.storage.from('exercise-media').remove([user.id+'/'+id]);delete sy.del[id];delete sy.have[id];saveSy()}
- if(sh!==sy.snap.state){const{error}=await sb.from('workout_state').upsert({user_id:user.id,data:stateData()});if(error)throw error;sy.snap.state=sh}
+  const v=S.media[id],{error}=await sb.storage.from('exercise-media').upload(mpath(id,v),await dataUrlToBlob(d),{upsert:true,contentType:d.slice(5,d.indexOf(';')),cacheControl:'31536000'});
+  if(error)throw error;delete sy.up[id];sy.have[id]=v;saveSy();
+  try{const old=await oldFiles(id,id+'@'+v);if(old.length)await sb.storage.from('exercise-media').remove(old)}catch(e){}}
+ for(const id of Object.keys(sy.del)){try{const old=await oldFiles(id,null);if(old.length)await sb.storage.from('exercise-media').remove(old)}catch(e){}delete sy.del[id];delete sy.have[id];saveSy()}
+ if(sh!==sy.snap.state){const data=stateData(),{error}=await sb.from('workout_state').upsert({user_id:user.id,data});if(error)throw error;sy.snap.state=sh;sy.base=clone(data)}
  const rows=[],hs={};for(const k of new Set([...Object.keys(S.log),...Object.keys(sy.snap.days)])){const h=hDay(k);if(h!==sy.snap.days[k]&&!(h===hash('{}')&&sy.snap.days[k]===undefined)){rows.push({user_id:user.id,day:k,data:S.log[k]||{}});hs[k]=h}}
  for(let i=0;i<rows.length;i+=200){const part=rows.slice(i,i+200);const{error}=await sb.from('workout_days').upsert(part);if(error)throw error;for(const r of part)sy.snap.days[r.day]=hs[r.day]}
  saveSy()}
