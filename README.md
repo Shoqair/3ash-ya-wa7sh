@@ -1,4 +1,4 @@
-# Today's Workout
+# عاش ياوحش (3ash ya wa7sh)
 
 A personal workout log that installs on the phone home screen (PWA).
 
@@ -22,7 +22,7 @@ A personal workout log that installs on the phone home screen (PWA).
 7. Click **Pages** in the left menu.
 8. Under **Branch**, choose `main` and `/ (root)`.
 9. Click **Save**.
-10. After a minute or two the app is live at `https://<your-username>.github.io/workout/`.
+10. After a minute or two the app is live at `https://<your-username>.github.io/3ash-ya-wa7sh/`.
 
 ## Install on the phone
 
