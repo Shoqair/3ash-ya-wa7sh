@@ -175,6 +175,16 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .card.done .lastl{color:rgba(255,255,255,.85)}
 .lastx{margin:16px 12px 0;background:#fff;border-radius:14px;box-shadow:var(--sh);padding:10px 14px;display:flex;align-items:center;gap:10px;font:600 14px var(--b)}
 .lastx svg.i{color:var(--mute)}.lastx small{color:var(--mute);font-weight:500;margin-left:auto;white-space:nowrap}
+button.lastx{width:calc(100% - 24px);border:0;text-align:left;color:inherit}button.lastx:active{background:#f6f7f9}
+.lastx .go{width:16px;height:16px;color:#94a3b8;margin-left:-4px}
+.lsum{display:flex;justify-content:center;gap:18px;margin:-4px 0 10px;font:600 12px var(--b);color:var(--mute);text-align:center}
+.lsum b{display:block;font:700 22px var(--f);color:var(--ink);font-variant-numeric:tabular-nums}
+.lset{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:10px 4px;border-top:1px solid var(--line);font:600 15px var(--b);text-align:left;border-radius:8px}
+.lset:active{background:var(--soft)}
+.lset .n{width:24px;height:24px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font:700 13px var(--f);flex:none}
+.lset b{font:700 19px var(--f);font-variant-numeric:tabular-nums}
+.lset .badge{margin-left:auto;padding:3px 8px;font-size:12px;border:1px solid var(--line)}
+.lrest{font:500 12px var(--b);color:#94a3b8;padding:0 0 4px 38px;display:flex;align-items:center;gap:4px}.lrest svg.i{width:13px;height:13px}
 .prm{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;color:#a16f00;margin-left:4px}
 .prm svg.i{width:13px;height:13px}
 .toast.pr{background:linear-gradient(90deg,#a16f00,#f5b800);color:#111}
@@ -327,7 +337,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
       <div class="ctr"><button class="sb" data-k="t" data-d="-1" aria-label="Rest minus 15 seconds"></button><button class="val" id="vT" data-wheel="t" aria-label="Pick rest time"><b></b><small>min:sec</small></button><button class="sb" data-k="t" data-d="1" aria-label="Rest plus 15 seconds"></button></div>
       <div class="restw"><button class="act" id="restBtn"><span id="restIc" data-ic="timer"></span><b id="restLbl">Rest</b></button><button id="cancelRest" aria-label="Cancel rest" data-ic="x" hidden></button></div></div>
   </div>
-  <div class="lastx" id="lastx"></div>
+  <button class="lastx" id="lastx"></button>
   <div class="rh"><h2>Records</h2><small>Swipe left to delete</small></div>
   <div id="recs"></div>
   <div class="box"><h3>Progress<small>Heaviest set per day</small></h3><div class="fig" id="chart"></div></div>
@@ -386,6 +396,10 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
     <button class="opt danger" id="acOut"><span data-ic="x"></span>Sign out</button>
     <p class="note">Signing out keeps your data on this phone.</p>
   </div>
+  <div class="row"><button data-close>Close</button></div></div></div>
+<div class="sheet" id="lastSheet"><div class="panel"><h4 id="lsTitle">Last time</h4>
+  <div class="lsum" id="lsSum"></div><div id="lsList"></div>
+  <p class="note" style="text-align:center">Tap a set to use its weight and reps.</p>
   <div class="row"><button data-close>Close</button></div></div></div>
 <div class="sheet" id="mediaSheet"><div class="panel"><h4>Exercise image</h4>
   <button class="opt" id="mUp"><span data-ic="upload"></span>Upload GIF or image</button>
@@ -760,8 +774,17 @@ function dayStats(k){const st=setsOf(k);return{sets:st.length,ex:new Set(st.map(
 function topSet(id,k){let b=null;for(const r of((S.log[k]||{})[id]||{recs:[]}).recs)if(r.k==='set'&&(!b||r.w>b.w||(r.w===b.w&&r.r>b.r)))b=r;return b}
 function lastSession(id){const t=dkey();const ks=Object.keys(S.log).filter(k=>k<t).sort().reverse();for(const k of ks){const b=topSet(id,k);if(b)return{k,b}}return null}
 function lastLine(id){const l=lastSession(id);return `<div class="lastl">${l?`Last: ${fw(l.b.w)} ${U()} × ${l.b.r} · ${fmtK(l.k)}`:'No previous session'}</div>`}
-function renderLastX(){const l=lastSession(cur);
- $('#lastx').innerHTML=ic('history')+(l?`Last time: <b>${fw(l.b.w)} ${U()} × ${l.b.r}</b><small>${fmtK(l.k,{weekday:'short',month:'short',day:'numeric'})}</small>`:'First time doing this exercise')}
+function renderLastX(){const l=lastSession(cur),b=$('#lastx');b.disabled=!l;b.setAttribute('aria-label',l?'Show the sets from last time':'');
+ b.innerHTML=ic('history')+(l?`Last time: <b>${fw(l.b.w)} ${U()} × ${l.b.r}</b><small>${fmtK(l.k,{weekday:'short',month:'short',day:'numeric'})}</small><svg class="i go" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>`:'First time doing this exercise')}
+/* popup with every set from the last session of this exercise */
+$('#lastx').onclick=()=>{const l=lastSession(cur);if(!l)return;const recs=((S.log[l.k]||{})[cur]||{recs:[]}).recs,sets=recs.filter(r=>r.k==='set');
+ $('#lsTitle').textContent='Last time · '+fmtK(l.k,{weekday:'short',month:'short',day:'numeric'});
+ $('#lsSum').innerHTML=`<div><b>${sets.length}</b>Sets</div><div><b>${fw(Math.max(...sets.map(r=>r.w)))}</b>Best ${U()}</div><div><b>${fvol(sets.reduce((v,r)=>v+r.w*r.r,0))}</b>Volume</div>`;
+ let n=0;$('#lsList').innerHTML=recs.map(r=>r.k==='set'
+  ?`<button class="lset" data-w="${r.w}" data-r="${r.r}"><span class="n">${++n}</span><span><b>${fw(r.w)}</b> ${U()} × <b>${r.r}</b></span>${r.pr?`<span class="hpr">${ic('trophy')}PR</span>`:''}<span class="badge ${esc(r.t.toLowerCase())}">${esc(r.t)}</span></button>`
+  :`<div class="lrest">${ic('hourglass')}Rested ${ft(r.s)}</div>`).join('');
+ openSheet($('#lastSheet'))};
+$('#lsList').addEventListener('click',e=>{const b=e.target.closest('.lset');if(!b)return;inp.w=+b.dataset.w;inp.r=+b.dataset.r;renderInputs();closeSheets();toast('Set to '+fw(inp.w)+' '+U()+' × '+inp.r)});
 const tile=(icn,label,val,extra)=>`<div class="tile"><span>${ic(icn)}${label}</span><b>${val}</b>${extra||''}</div>`;
 function renderSum(){const k=dkey(),s=dayStats(k),d=dayDur(k,true);
  $('#sum').innerHTML=tile('timer','Time',d?fdur(d):'0m')+tile('repeat','Sets',s.sets)+tile('trend','Volume',s.vol?fvol(s.vol):'0')}
