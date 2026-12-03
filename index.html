@@ -731,7 +731,7 @@ function renderChart(){const host=$('#chart');const pts=Object.keys(S.log).sort(
 /* ---------- accounts + cloud sync (Supabase) ----------
    Works offline first: everything is saved on the phone, then sent to Supabase when signed in.
    Rows: workout_state (exercise lists, video links, image versions) and workout_days (one per day). */
-const SB_URL='', SB_KEY='';
+const SB_URL='https://wicizbiljxzmdcyeidhf.supabase.co', SB_KEY='sb_publishable_ZjLhh_mBiuH5SNLzs2n5-A_1Lt7knRk';
 const SKEY='workout-sync-v1';
 let sb=null,user=null,sy=null,pushT=null,busy=false,again=false,syncErr='',lastOk=0;
 try{sy=JSON.parse(localStorage.getItem(SKEY))}catch(e){}
