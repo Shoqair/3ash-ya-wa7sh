@@ -257,7 +257,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <header class="top"><button class="ib" id="back" aria-label="Back"></button><h1 id="exName"></h1></header>
   <div class="hero">
     <button class="gif" id="gif" aria-label="Exercise image, tap to change"></button>
-    <div class="side"><button class="vid" id="watch" aria-label="Watch how"><div class="thumb none" id="thumb"><div class="play" data-ic="play"></div><span class="vlbl" id="vidLbl">Add video</span></div></button>
+    <div class="side"><button class="vid" id="watch" aria-label="Watch How"><div class="thumb none" id="thumb"><div class="play" data-ic="play"></div><span class="vlbl" id="vidLbl">Add Video</span></div></button>
     <div class="pr" id="pr"></div></div>
     <input type="file" id="file" accept="image/*" hidden>
   </div>
@@ -316,7 +316,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <button class="opt" id="mUp"><span data-ic="upload"></span>Upload GIF or image</button>
   <button class="opt danger" id="mDel"><span data-ic="trash"></span>Remove current image</button>
   <div class="row"><button data-close>Cancel</button></div></div></div>
-<div class="sheet" id="video"><div class="panel"><div class="vh"><h4>Watch how</h4><button class="lkbtn" id="lkBtn" aria-label="Video link" aria-expanded="false" data-ic="link"></button></div>
+<div class="sheet" id="video"><div class="panel"><div class="vh"><h4>Watch How</h4><button class="lkbtn" id="lkBtn" aria-label="Video link" aria-expanded="false" data-ic="link"></button></div>
   <div class="vframe" id="vFrame" hidden></div>
   <div class="lbar" id="lbar"><div class="lin">
     <div class="lrow"><input id="ytIn" type="url" placeholder="YouTube link" autocomplete="off"><button class="pst" id="pasteBtn"><span data-ic="clip"></span>Paste</button></div>
@@ -439,7 +439,7 @@ function renderInputs(){$('#vW b').textContent=fw(inp.w);$('#vR b').textContent=
 function renderMedia(){const m=media(cur);
  $('#gif').innerHTML=m?`<img src="${esc(m)}" alt="">`:FIG+`<span class="cap">${ic('image')}Tap to add a GIF</span>`;
  const t=thumbUrl(cur),th=$('#thumb');th.classList.toggle('none',!t);th.style.backgroundImage=t?`url("${t}")`:'';
- $('#vidLbl').textContent=t?'Watch how':'Add video';}
+ $('#vidLbl').textContent=t?'Watch How':'Add Video';}
 function best(id){let b=null;for(const[day,L]of Object.entries(S.log)){const x=L[id];if(!x)continue;
   for(const r of x.recs)if(r.k==='set'&&r.w>0&&(!b||r.w>b.w||(r.w===b.w&&r.r>b.r)))b={w:r.w,r:r.r,day}}return b}
 function bestBefore(id,k){let b=null;for(const[day,L]of Object.entries(S.log)){if(day>=k)continue;const x=L[id];if(!x)continue;
@@ -481,7 +481,7 @@ $('#type').onchange=e=>{inp.t=e.target.value;renderInputs()};
 const IH=40;let wOk=null;
 function wheel(title,cols,done){$('#wTitle').textContent=title;
  $('#wCols').innerHTML=cols.map(c=>`<div class="wc">${c.items.map(t=>`<div class="wi">${t}</div>`).join('')}</div>${c.sep?`<span class="wsep">${c.sep}</span>`:''}`).join('');
- $('#wheel').classList.add('open');const els=$$('.wc');
+ openSheet($('#wheel'));const els=$$('.wc');
  requestAnimationFrame(()=>els.forEach((el,i)=>el.scrollTop=cols[i].idx*IH));
  wOk=()=>done(els.map(el=>Math.round(el.scrollTop/IH)));}
 $('#wCols').addEventListener('click',e=>{const it=e.target.closest('.wi');if(!it)return;const i=[...it.parentNode.children].indexOf(it);it.parentNode.scrollTo({top:i*IH,behavior:'smooth'})});
@@ -550,7 +550,7 @@ function setEfType(t){ed.type=t;$$('#efType button').forEach(b=>b.classList.togg
 function openForm(id){const e=id?findEx(id):null;ed={id,img:undefined,type:e?exType(id):S.day};
  $('#efTitle').textContent=e?'Edit exercise':'New exercise';$('#efName').value=e?e.name:'';$('#efYt').value=e?(S.yt[id]||''):'';
  $('#efErr').hidden=true;setEfImg(e?(media(id)||thumbUrl(id)):null);if(e&&!media(id))$('#efRm').hidden=true;setEfType(ed.type);
- $('#exForm').classList.add('open');setTimeout(()=>{if(!e)$('#efName').focus()},250)}
+ openSheet($('#exForm'));setTimeout(()=>{if(!e)$('#efName').focus()},250)}
 $$('#efType button').forEach(b=>b.onclick=()=>setEfType(b.dataset.t));
 $('#efName').addEventListener('input',()=>$('#efErr').hidden=true);
 $('#efImg').onclick=$('#efPick').onclick=()=>$('#efFile').click();
@@ -577,14 +577,14 @@ const cancelPress=()=>{clearTimeout(pressT);if(pressCard)pressCard.classList.rem
 $('#list').addEventListener('pointermove',e=>{if(pressCard&&Math.hypot(e.clientX-px,e.clientY-py)>10)cancelPress()});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>$('#list').addEventListener(t,cancelPress));
 $('#list').addEventListener('contextmenu',e=>{const c=e.target.closest('.card');if(!c)return;e.preventDefault();cancelPress();if(!pressFired){pressFired=true;setTimeout(()=>pressFired=false,700);openCardSheet(c.dataset.id)}});
-function openCardSheet(id){csId=id;$('#csTitle').textContent=findEx(id).name;$('#cardSheet').classList.add('open')}
-$('#csEdit').onclick=()=>{closeSheets();openForm(csId)};
+function openCardSheet(id){csId=id;$('#csTitle').textContent=findEx(id).name;openSheet($('#cardSheet'))}
+$('#csEdit').onclick=()=>{hideSheets();openForm(csId)};
 $('#csDel').onclick=()=>{const e=findEx(csId);closeSheets();if(!e)return;e.hidden=true;save();renderHome();
  toast(e.name+' deleted',()=>{e.hidden=false;save();renderHome()})};
 
 /* done, media, video */
 $('#doneBtn').onclick=()=>{const L=xl(cur);L.done=!L.done;save();renderDone()};
-$('#gif').onclick=()=>{$('#mDel').hidden=!media(cur);$('#mediaSheet').classList.add('open')};
+$('#gif').onclick=()=>{$('#mDel').hidden=!media(cur);openSheet($('#mediaSheet'))};
 $('#mUp').onclick=()=>{closeSheets();$('#file').click()};
 $('#mDel').onclick=()=>{try{localStorage.removeItem('wtm-'+cur)}catch(e){}closeSheets();renderMedia();toast('Image removed')};
 $('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -596,7 +596,7 @@ function setBar(open,focus){$('#lbar').classList.toggle('open',open);const b=$('
  $('#ytSave').hidden=!open;if(open&&focus)setTimeout(()=>$('#ytIn').focus(),280)}
 function openVideo(){const u=S.yt[cur]||'',id=ytId(u),f=$('#vFrame');$('#ytIn').value=u;f.hidden=!id;$('#ytDel').hidden=!u;
  if(!f.querySelector('iframe')||!id||!f.innerHTML.includes(id))f.innerHTML=id?`<iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Exercise video"></iframe>`:'';
- setBar(!id,false);$('#video').classList.add('open')}
+ setBar(!id,false);openSheet($('#video'))}
 function saveLink(v){if(v&&!isYt(v)){toast('Paste a valid YouTube video link');return false}
  if(v)S.yt[cur]=v;else delete S.yt[cur];save();openVideo();renderMedia();toast(v?'Video link saved':'Video link removed');return true}
 $('#watch').onclick=openVideo;
@@ -608,7 +608,15 @@ $('#pasteBtn').onclick=async()=>{let t='';
  try{t=((await navigator.clipboard.readText())||'').trim()}catch(e){$('#ytIn').focus();toast('Press and hold the box, then tap Paste');return}
  if(!t){toast('Nothing copied yet');return}
  $('#ytIn').value=t;if(isYt(t))saveLink(t);else toast('The copied text is not a YouTube link')};
-const closeSheets=()=>{$$('.sheet,.drawer').forEach(s=>s.classList.remove('open'));$('#vFrame').innerHTML=''};
+/* popups and the phone back button: opening a popup adds one back step, so Back closes the popup instead of leaving the page */
+let sheetState=false,ignorePop=false,pendingNav=null;
+const hideSheets=()=>{$$('.sheet,.drawer').forEach(s=>s.classList.remove('open'));$('#vFrame').innerHTML=''};
+function openSheet(el){el.classList.add('open');if(!sheetState){sheetState=true;history.pushState({sheet:1},'')}}
+function closeSheets(noBack){hideSheets();if(sheetState){sheetState=false;if(noBack!==true){ignorePop=true;history.back()}}}
+addEventListener('popstate',()=>{
+ if(ignorePop){ignorePop=false;if(pendingNav!==null){const h=pendingNav;pendingNav=null;if(location.hash==='#'+h)route();else location.hash=h}return}
+ if(sheetState){sheetState=false;hideSheets()}});
+function goAfterClose(h){if(sheetState){pendingNav=h;closeSheets()}else if(location.hash==='#'+h)route();else location.hash=h}
 $$('.sheet,.drawer').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))closeSheets()}));
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets()});
 
@@ -708,12 +716,12 @@ function loadDemo(){const today=dkey(),plan=['push','pull','legs',null],BASE={pu
   for(const id in dayMax)prevMax[id]=Math.max(prevMax[id]??-1,dayMax[id])}
  S.autoFor=null;save()}
 function clearDemo(){for(const[k,L]of Object.entries(S.log)){for(const id in L)if(L[id].demo)delete L[id];if(!Object.keys(L).length)delete S.log[k]}S.autoFor=null;save()}
-$('#mDemo').onclick=()=>{const had=hasDemo();had?clearDemo():loadDemo();closeSheets();location.hash==='#history'?route():(location.hash='history');
+$('#mDemo').onclick=()=>{const had=hasDemo();had?clearDemo():loadDemo();goAfterClose('history');
  toast(had?'Sample data removed':'Sample data loaded: last 12 days')};
 
 /* menu */
-$('#menu').onclick=()=>{$('#mResetT').textContent='Reset today’s log';$('#mDemoT').textContent=hasDemo()?'Remove sample data':'Load sample data';$('#drawer').classList.add('open')};
-$('#mHist').onclick=()=>{closeSheets();location.hash='history'};
+$('#menu').onclick=()=>{$('#mResetT').textContent='Reset today’s log';$('#mDemoT').textContent=hasDemo()?'Remove sample data':'Load sample data';openSheet($('#drawer'))};
+$('#mHist').onclick=()=>goAfterClose('history');
 ['#mLib','#mSet'].forEach(s=>$(s).onclick=()=>toast('Coming soon'));
 $('#mReset').onclick=e=>{const b=e.currentTarget;if(b.dataset.arm){delete S.log[dkey()];S.timer=null;save();delete b.dataset.arm;closeSheets();renderHome();toast('Today’s log cleared')}
  else{b.dataset.arm=1;$('#mResetT').textContent='Tap again to confirm';setTimeout(()=>{delete b.dataset.arm;$('#mResetT').textContent='Reset today’s log'},3000)}};
@@ -725,7 +733,7 @@ $('#date').textContent=fmtK(dkey(),{weekday:'short',month:'short',day:'numeric'}
 $$('.bk').forEach(b=>{b.innerHTML=ic('back');b.onclick=()=>history.length>1?history.back():(location.hash='')});
 $('#calPrev').innerHTML=ic('back');$('#calNext').innerHTML='<svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>';
 $('#back').onclick=()=>{if(location.hash)history.back();else route()};
-function route(){const h=location.hash.slice(1);closeSheets();
+function route(){const h=location.hash.slice(1);closeSheets(true);
  if(h.startsWith('ex-')&&findEx(h.slice(3)))openEx(h.slice(3));
  else if(h==='history'){cur=null;show('histPage');renderHistory();tick()}
  else if(/^day-\d{4}-\d\d-\d\d$/.test(h)){cur=null;show('dayPage');renderDay(h.slice(4));tick()}
